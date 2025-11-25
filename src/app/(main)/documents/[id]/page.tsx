@@ -14,13 +14,12 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { mockDocuments } from '@/lib/data';
-import { notFound } from 'next/navigation';
+import type { RequirementDocument } from '@/lib/types';
 import {
   generateSummaryAndSections,
   generateTestCasesAction,
 } from '@/lib/actions';
-import { useActionState, useEffect, useState } from 'react';
+import { useActionState, useEffect, useState, use } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Loader2, Wand2, FileText, Bot } from 'lucide-react';
 import {
@@ -30,6 +29,8 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion';
 import { useToast } from '@/hooks/use-toast';
+import { mockDocuments } from '@/lib/data';
+import { notFound } from 'next/navigation';
 
 const complianceStandards = [
   'FDA 510(k)', 'FDA 21 CFR Part 11', 'ISO 13485', 'IEC 62304',
@@ -50,8 +51,7 @@ function SubmitButton({ text, icon: Icon }: { text: string, icon: React.ElementT
   );
 }
 
-export default function DocumentDetailPage({ params }: { params: { id: string } }) {
-  const document = mockDocuments.find((doc) => doc.id === params.id);
+function DocumentDetailClient({ document }: { document: RequirementDocument }) {
   const [summaryState, summaryFormAction] = useActionState(generateSummaryAndSections, null);
   const [testCaseState, testCaseFormAction] = useActionState(generateTestCasesAction, null);
   const { toast } = useToast();
@@ -67,10 +67,6 @@ export default function DocumentDetailPage({ params }: { params: { id: string } 
         toast({ variant: 'destructive', title: 'Error', description: testCaseState.error });
     }
   }, [summaryState, testCaseState, toast]);
-
-  if (!document) {
-    notFound();
-  }
 
   const handleCustomTagKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' && customTagInput.trim()) {
@@ -217,4 +213,14 @@ export default function DocumentDetailPage({ params }: { params: { id: string } 
       </div>
     </div>
   );
+}
+
+export default function DocumentDetailPage({ params }: { params: { id: string } }) {
+  const document = mockDocuments.find((doc) => doc.id === params.id);
+
+  if (!document) {
+    notFound();
+  }
+
+  return <DocumentDetailClient document={document} />;
 }
