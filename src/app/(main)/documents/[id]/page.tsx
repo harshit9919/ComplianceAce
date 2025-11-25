@@ -1,6 +1,6 @@
 'use client';
 
-import { useFormState, useFormStatus } from 'react-dom';
+import { useFormStatus } from 'react-dom';
 import {
   Card,
   CardContent,
@@ -20,7 +20,7 @@ import {
   generateSummaryAndSections,
   generateTestCasesAction,
 } from '@/lib/actions';
-import { useEffect, useState } from 'react';
+import { useActionState, useEffect, useState } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Loader2, Wand2, FileText, Bot } from 'lucide-react';
 import {
@@ -52,8 +52,8 @@ function SubmitButton({ text, icon: Icon }: { text: string, icon: React.ElementT
 
 export default function DocumentDetailPage({ params }: { params: { id: string } }) {
   const document = mockDocuments.find((doc) => doc.id === params.id);
-  const [summaryState, summaryFormAction] = useFormState(generateSummaryAndSections, null);
-  const [testCaseState, testCaseFormAction] = useFormState(generateTestCasesAction, null);
+  const [summaryState, summaryFormAction] = useActionState(generateSummaryAndSections, null);
+  const [testCaseState, testCaseFormAction] = useActionState(generateTestCasesAction, null);
   const { toast } = useToast();
 
   const [customTags, setCustomTags] = useState<string[]>([]);
