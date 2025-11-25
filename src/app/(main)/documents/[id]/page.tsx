@@ -1,0 +1,220 @@
+'use client';
+
+import { useFormState, useFormStatus } from 'react-dom';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Textarea } from '@/components/ui/textarea';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { mockDocuments } from '@/lib/data';
+import { notFound } from 'next/navigation';
+import {
+  generateSummaryAndSections,
+  generateTestCasesAction,
+} from '@/lib/actions';
+import { useEffect, useState } from 'react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Loader2, Wand2, FileText, Bot } from 'lucide-react';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
+import { useToast } from '@/hooks/use-toast';
+
+const complianceStandards = [
+  'FDA 510(k)', 'FDA 21 CFR Part 11', 'ISO 13485', 'IEC 62304',
+  'ISO 9001', 'ISO 27001', 'GDPR', 'SOC 2', 'HITRUST'
+];
+
+function SubmitButton({ text, icon: Icon }: { text: string, icon: React.ElementType }) {
+  const { pending } = useFormStatus();
+  return (
+    <Button type="submit" disabled={pending}>
+      {pending ? (
+        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+      ) : (
+        <Icon className="mr-2 h-4 w-4" />
+      )}
+      {text}
+    </Button>
+  );
+}
+
+export default function DocumentDetailPage({ params }: { params: { id: string } }) {
+  const document = mockDocuments.find((doc) => doc.id === params.id);
+  const [summaryState, summaryFormAction] = useFormState(generateSummaryAndSections, null);
+  const [testCaseState, testCaseFormAction] = useFormState(generateTestCasesAction, null);
+  const { toast } = useToast();
+
+  const [customTags, setCustomTags] = useState<string[]>([]);
+  const [customTagInput, setCustomTagInput] = useState('');
+
+  useEffect(() => {
+    if (summaryState?.error) {
+      toast({ variant: 'destructive', title: 'Error', description: summaryState.error });
+    }
+    if (testCaseState?.error) {
+        toast({ variant: 'destructive', title: 'Error', description: testCaseState.error });
+    }
+  }, [summaryState, testCaseState, toast]);
+
+  if (!document) {
+    notFound();
+  }
+
+  const handleCustomTagKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' && customTagInput.trim()) {
+      e.preventDefault();
+      if (!customTags.includes(customTagInput.trim())) {
+        setCustomTags([...customTags, customTagInput.trim()]);
+      }
+      setCustomTagInput('');
+    }
+  };
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-2">
+      <div className="space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle className="font-headline flex items-center gap-2">
+              <FileText />
+              {document.title}
+            </CardTitle>
+            <CardDescription>
+              Parsed requirement text. You can manually edit the content below.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form action={summaryFormAction}>
+              <Textarea
+                name="text"
+                defaultValue={document.parsedText}
+                className="min-h-[400px] font-mono text-sm"
+              />
+              <div className="mt-4 flex justify-end">
+                <SubmitButton text="Generate Summary & Sections" icon={Wand2} />
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Compliance Standards</CardTitle>
+            <CardDescription>
+              Select applicable standards and add custom tags.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                {complianceStandards.map((standard) => (
+                  <div key={standard} className="flex items-center space-x-2">
+                    <Checkbox id={standard} defaultChecked={document.complianceTags.includes(standard)} />
+                    <Label htmlFor={standard} className="text-sm font-normal">
+                      {standard}
+                    </Label>
+                  </div>
+                ))}
+              </div>
+              <div>
+                <Label>Custom Tags</Label>
+                <Input
+                  placeholder="Add a tag and press Enter"
+                  value={customTagInput}
+                  onChange={(e) => setCustomTagInput(e.target.value)}
+                  onKeyDown={handleCustomTagKeyDown}
+                />
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {customTags.map((tag) => (
+                    <Badge key={tag} variant="secondary">
+                      {tag}
+                      <button className="ml-1 rounded-full p-0.5 hover:bg-destructive/20" onClick={() => setCustomTags(customTags.filter(t => t !== tag))}>
+                        &times;
+                      </button>
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle className="font-headline flex items-center gap-2">
+                <Bot />
+                AI Analysis
+            </CardTitle>
+            <CardDescription>
+              Summary and sections generated by AI.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {summaryState?.summary && (
+              <Alert>
+                <AlertTitle className="font-semibold">Document Summary</AlertTitle>
+                <AlertDescription>{summaryState.summary}</AlertDescription>
+              </Alert>
+            )}
+            {summaryState?.sections && summaryState.sections.length > 0 && (
+              <div>
+                <h3 className="mb-2 font-semibold">Extracted Sections</h3>
+                <Accordion type="single" collapsible className="w-full">
+                  {summaryState.sections.map((section, index) => (
+                    <AccordionItem value={`item-${index}`} key={index}>
+                      <AccordionTrigger>{section.title}</AccordionTrigger>
+                      <AccordionContent className="prose prose-sm dark:prose-invert max-w-none">
+                        {section.content}
+                      </AccordionContent>
+                    </AccordionItem>
+                  ))}
+                </Accordion>
+              </div>
+            )}
+            {!summaryState && (
+                <div className="text-center text-muted-foreground py-8">Click "Generate" to see AI analysis.</div>
+            )}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Test Case Generation</CardTitle>
+            <CardDescription>
+              Generate test cases based on the requirement document and selected
+              compliance standards.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form action={testCaseFormAction}>
+                <input type="hidden" name="requirementText" value={document.parsedText} />
+                <SubmitButton text="Generate Test Cases" icon={Wand2} />
+            </form>
+            {testCaseState?.testCases && (
+                <div className="mt-4">
+                    <Label>Generated Test Cases (Markdown)</Label>
+                    <Textarea
+                        readOnly
+                        value={testCaseState.testCases}
+                        className="mt-2 min-h-[200px] font-mono text-sm"
+                    />
+                </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

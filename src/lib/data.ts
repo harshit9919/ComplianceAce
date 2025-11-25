@@ -1,0 +1,99 @@
+import type { RequirementDocument, TestCase } from './types';
+
+export const mockDocuments: RequirementDocument[] = [
+  {
+    id: 'doc-1',
+    title: 'IRIS-_Initial_Requirements_v1.2.docx',
+    createdAt: new Date('2023-10-26T10:00:00Z'),
+    summary: 'Initial requirements for the IRIS imaging system, focusing on core functionality and user interface specifications.',
+    parsedText: `
+# IRIS Imaging System - Requirements v1.2
+
+## 1. Introduction
+This document outlines the functional and non-functional requirements for the IRIS Imaging System, a medical device intended for retinal scanning and analysis.
+
+## 2. Functional Requirements
+- **FR-001:** The system shall allow user authentication via username/password and SSO.
+- **FR-002:** The system must be able to capture high-resolution images (>= 12 megapixels) of the retina.
+- **FR-003:** The system shall provide tools for measuring retinal layer thickness.
+
+## 3. Compliance Requirements
+- **CR-001:** All electronic records and signatures must comply with FDA 21 CFR Part 11.
+- **CR-002:** The device software development lifecycle must adhere to IEC 62304 standards.
+- **CR-003:** The quality management system for the device must be compliant with ISO 13485.
+`,
+    complianceTags: ['FDA 21 CFR Part 11', 'IEC 62304', 'ISO 13485'],
+  },
+  {
+    id: 'doc-2',
+    title: 'Patient_Portal_Security_Spec.pdf',
+    createdAt: new Date('2023-11-15T14:30:00Z'),
+    summary: 'Security specifications for the new patient portal, covering data encryption, access control, and audit trails.',
+    parsedText: `
+# Patient Portal Security Specification v2.0
+
+## 1. Overview
+This document details the security measures that must be implemented for the web-based patient portal. The primary goal is to protect patient health information (PHI) and ensure compliance with relevant regulations.
+
+## 2. Access Control
+- **AC-001:** Role-based access control (RBAC) must be implemented for patients, clinicians, and administrators.
+- **AC-002:** The system must enforce strong password policies.
+- **AC-003:** Two-factor authentication (2FA) shall be available for all user roles.
+
+## 3. Data Protection
+- **DP-001:** All PHI must be encrypted at rest and in transit.
+- **DP-002:** The system must be protected against common web vulnerabilities (OWASP Top 10).
+
+## 4. Regulatory Compliance
+- **RC-001:** The portal must be GDPR compliant for EU users.
+- **RC-002:** The system must adhere to SOC 2 Type II security principles.
+`,
+    complianceTags: ['GDPR', 'SOC 2'],
+  },
+];
+
+export const mockTestCases: TestCase[] = [
+  {
+    id: 'tc-101',
+    documentId: 'doc-1',
+    title: 'Verify User Login with Valid Credentials',
+    status: 'Approved',
+    steps: [
+      'Navigate to the login page.',
+      'Enter a valid username.',
+      'Enter the corresponding valid password.',
+      'Click the "Log In" button.',
+    ],
+    expectedResult: 'User is successfully logged in and redirected to the main dashboard.',
+    complianceTags: ['FDA 21 CFR Part 11'],
+    jiraIssueKey: 'IRIS-451',
+  },
+  {
+    id: 'tc-102',
+    documentId: 'doc-1',
+    title: 'Verify Image Capture Resolution',
+    status: 'Under Review',
+    steps: [
+      'Log in as a clinician.',
+      'Initiate a new patient scan.',
+      'Capture a retinal image.',
+      'Inspect the properties of the saved image file.',
+    ],
+    expectedResult: 'The captured image resolution is 12 megapixels or greater.',
+    complianceTags: ['IEC 62304'],
+  },
+  {
+    id: 'tc-201',
+    documentId: 'doc-2',
+    title: 'Test Data Encryption in Transit',
+    status: 'Generated',
+    steps: [
+      'Use a network protocol analyzer (e.g., Wireshark).',
+      'Perform various actions on the patient portal (login, view records).',
+      'Capture the network traffic.',
+      'Inspect the captured packets.',
+    ],
+    expectedResult: 'All traffic containing sensitive data between the client and server is encrypted using TLS 1.2 or higher.',
+    complianceTags: ['SOC 2', 'GDPR'],
+  },
+];
