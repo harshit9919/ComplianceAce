@@ -49,7 +49,7 @@ export function SignupForm() {
             description: "Redirecting to your dashboard...",
         });
         await new Promise((resolve) => setTimeout(resolve, 1000));
-        router.push("/");
+        router.push("/documents");
     }
 
     async function onGoogleSignIn() {
@@ -59,7 +59,7 @@ export function SignupForm() {
             description: "Redirecting...",
         });
         await new Promise((resolve) => setTimeout(resolve, 1000));
-        router.push("/");
+        router.push("/documents");
     }
 
     return (
