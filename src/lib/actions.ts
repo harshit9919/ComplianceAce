@@ -150,6 +150,7 @@ export async function uploadDocumentAction(formData: FormData) {
     mockDocuments.unshift(newDocument);
 
     revalidatePath('/documents');
-    revalidatePath(`/documents/${newDocument.id}`);
+    // We will not redirect from server action anymore, will let client handle it
+    // redirect(`/documents/${newDocument.id}`);
     return { success: true, newDocumentId: newDocument.id };
 }

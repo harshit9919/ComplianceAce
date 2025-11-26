@@ -44,14 +44,15 @@ export function UploadDocumentDialog({ children }: { children: React.ReactNode }
 
         const result = await uploadDocumentAction(formData);
 
+        setIsUploading(false);
+
         if (result.success && result.newDocumentId) {
             toast({
                 title: "Upload Successful",
-                description: "Your document has been added.",
+                description: "Your document has been added. Redirecting...",
             });
             setOpen(false);
             router.push(`/documents/${result.newDocumentId}`);
-            router.refresh();
         } else {
             toast({
                 variant: 'destructive',
@@ -59,8 +60,6 @@ export function UploadDocumentDialog({ children }: { children: React.ReactNode }
                 description: result.message || "An unknown error occurred.",
             });
         }
-        
-        setIsUploading(false);
     };
 
   return (
