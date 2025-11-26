@@ -1,3 +1,6 @@
+
+'use client';
+
 import Link from "next/link";
 import {
   Table,
@@ -18,7 +21,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { mockTestCases, mockDocuments } from "@/lib/data";
 import { ArrowRight } from "lucide-react";
-import type { TestCaseStatus } from "@/lib/types";
+import type { TestCase, TestCaseStatus } from "@/lib/types";
+import { useEffect, useState } from "react";
 
 const statusColors: Record<TestCaseStatus, string> = {
   Generated: "bg-blue-400/20 text-blue-400",
@@ -27,8 +31,42 @@ const statusColors: Record<TestCaseStatus, string> = {
 };
 
 export default function TestCasesPage() {
+  const [allTestCases, setAllTestCases] = useState<TestCase[]>(mockTestCases);
+  const [allDocuments, setAllDocuments] = useState(mockDocuments);
+
+  useEffect(() => {
+    // Load generated test cases from sessionStorage
+    try {
+        const storedTcsString = sessionStorage.getItem('generatedTestCases');
+        if (storedTcsString) {
+            const generatedTcs: TestCase[] = JSON.parse(storedTcsString);
+            const combinedTcs = [...generatedTcs, ...mockTestCases];
+            const uniqueTcs = Array.from(new Map(combinedTcs.map(tc => [tc.id, tc])).values());
+            setAllTestCases(uniqueTcs.sort((a, b) => a.id.localeCompare(b.id)));
+        }
+    } catch (e) {
+        console.error("Failed to load test cases from sessionStorage", e);
+        setAllTestCases(mockTestCases);
+    }
+    
+    // Load uploaded documents from sessionStorage
+    try {
+        const storedDocsString = sessionStorage.getItem('uploadedDocuments');
+        if (storedDocsString) {
+            const uploadedDocs = JSON.parse(storedDocsString);
+            const combinedDocs = [...uploadedDocs, ...mockDocuments];
+            const uniqueDocs = Array.from(new Map(combinedDocs.map(doc => [doc.id, doc])).values());
+            setAllDocuments(uniqueDocs);
+        }
+    } catch(e) {
+        console.error("Failed to load documents from sessionStorage", e);
+        setAllDocuments(mockDocuments);
+    }
+
+  }, []);
+
   const getDocumentTitle = (docId: string) =>
-    mockDocuments.find((d) => d.id === docId)?.title || "Unknown Document";
+    allDocuments.find((d) => d.id === docId)?.title || "Unknown Document";
 
   return (
     <Card>
@@ -52,7 +90,7 @@ export default function TestCasesPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {mockTestCases.map((testCase) => (
+            {allTestCases.map((testCase) => (
               <TableRow key={testCase.id}>
                 <TableCell className="font-medium">{testCase.title}</TableCell>
                 <TableCell>

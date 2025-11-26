@@ -15,7 +15,7 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import type { RequirementDocument } from '@/lib/types';
+import type { RequirementDocument, TestCase } from '@/lib/types';
 import {
   generateSummaryAndSections,
   generateTestCasesAction,
@@ -69,7 +69,22 @@ function DocumentDetailClient({ document }: { document: RequirementDocument }) {
       toast({ variant: 'destructive', title: 'Error', description: summaryState.error });
     }
     if (testCaseState?.error) {
-        toast({ variant: 'destructive', title: 'Error', description: testCaseState.error });
+      toast({ variant: 'destructive', title: 'Error', description: testCaseState.error });
+    }
+    if (testCaseState?.testCases) {
+      toast({ title: 'Success', description: 'Test cases generated successfully!' });
+      
+      // Save to sessionStorage
+      try {
+        const storedTcsString = sessionStorage.getItem('generatedTestCases');
+        const storedTcs: TestCase[] = storedTcsString ? JSON.parse(storedTcsString) : [];
+        const newTcs = [...testCaseState.testCases, ...storedTcs];
+        // Avoid duplicates
+        const uniqueTcs = Array.from(new Map(newTcs.map(tc => [tc.id, tc])).values());
+        sessionStorage.setItem('generatedTestCases', JSON.stringify(uniqueTcs));
+      } catch (e) {
+        console.error("Failed to save test cases to sessionStorage", e);
+      }
     }
   }, [summaryState, testCaseState, toast]);
 
@@ -82,6 +97,20 @@ function DocumentDetailClient({ document }: { document: RequirementDocument }) {
       setCustomTagInput('');
     }
   };
+
+  const testCasesAsMarkdown = testCaseState?.testCases
+    ?.map(
+      (tc: TestCase) =>
+        `### ${tc.id}: ${tc.title}\n\n**Description:** ${
+          tc.steps.join('\n')
+        }\n\n**Steps:**\n${tc.steps
+          .map((step, i) => `${i + 1}. ${step}`)
+          .join('\n')}\n\n**Expected Results:** ${
+          tc.expectedResult
+        }\n\n---`
+    )
+    .join('\n');
+
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
@@ -206,14 +235,15 @@ function DocumentDetailClient({ document }: { document: RequirementDocument }) {
             <form action={testCaseFormAction}>
                 <input type="hidden" name="requirementText" value={document.parsedText} />
                 <input type="hidden" name="complianceTags" value={selectedStandards.join(',')} />
+                <input type="hidden" name="documentId" value={document.id} />
                 <SubmitButton text="Generate Test Cases" icon={Wand2} />
             </form>
-            {testCaseState?.testCases && (
+            {testCasesAsMarkdown && (
                 <div className="mt-4">
                     <Label>Generated Test Cases (Markdown)</Label>
                     <Textarea
                         readOnly
-                        value={testCaseState.testCases}
+                        value={testCasesAsMarkdown}
                         className="mt-2 min-h-[200px] font-mono text-sm"
                     />
                 </div>

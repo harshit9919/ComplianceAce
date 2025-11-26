@@ -6,7 +6,8 @@ import { summarizeDocument } from '@/ai/flows/summarize-document';
 import { extractSections } from '@/ai/flows/extract-sections';
 import { generateTestCases } from '@/ai/flows/generate-test-cases';
 import { revalidatePath } from 'next/cache';
-import type { RequirementDocument } from './types';
+import type { RequirementDocument, TestCase } from './types';
+import { mockDocuments } from './data';
 
 const summarySchema = z.object({
   text: z.string(),
@@ -51,6 +52,7 @@ const testCaseSchema = z.object({
     }
     return [];
   }, z.array(z.string())),
+  documentId: z.string(),
 });
 
 export async function generateTestCasesAction(
@@ -60,6 +62,7 @@ export async function generateTestCasesAction(
   const validatedFields = testCaseSchema.safeParse({
     requirementText: formData.get('requirementText'),
     complianceTags: formData.get('complianceTags'),
+    documentId: formData.get('documentId'),
   });
 
   if (!validatedFields.success) {
@@ -79,22 +82,21 @@ export async function generateTestCasesAction(
       return { error: 'Failed to generate test cases. The AI returned an empty response.' };
     }
 
-    const markdownTestCases = result.test_cases
-      .map(
-        (tc) =>
-          `### ${tc.test_case_id}: ${tc.title}\n\n**Description:** ${
-            tc.description
-          }\n\n**Steps:**\n${tc.test_steps
-            .map((step, i) => `${i + 1}. ${step}`)
-            .join('\n')}\n\n**Expected Results:** ${
-            tc.expected_results
-          }\n\n---`
-      )
-      .join('\n');
+    // Convert generated test cases into the application's TestCase format
+    const newTestCases: TestCase[] = result.test_cases.map(tc => ({
+      id: tc.test_case_id,
+      documentId: validatedFields.data.documentId,
+      title: tc.title,
+      status: 'Generated',
+      steps: tc.test_steps,
+      expectedResult: tc.expected_results,
+      complianceTags: tc.compliance_tags,
+    }));
 
     return {
-      testCases: markdownTestCases,
+      testCases: newTestCases,
     };
+
   } catch (error) {
     console.error('Error in generateTestCasesAction:', error);
     return {
