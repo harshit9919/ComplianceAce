@@ -20,15 +20,119 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { mockTestCases, mockDocuments } from "@/lib/data";
-import { ArrowRight, FileText } from "lucide-react";
+import { FileText, ChevronDown } from "lucide-react";
 import type { TestCase, TestCaseStatus, RequirementDocument } from "@/lib/types";
 import { useEffect, useState, useMemo } from "react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
 
 const statusColors: Record<TestCaseStatus, string> = {
   Generated: "bg-blue-400/20 text-blue-400",
   "Under Review": "bg-yellow-400/20 text-yellow-400",
   Approved: "bg-green-400/20 text-green-400",
 };
+
+function TestCaseRow({ testCase: initialTestCase }: { testCase: TestCase }) {
+  const [testCase, setTestCase] = useState<TestCase>(initialTestCase);
+  const [isOpen, setIsOpen] = useState(false);
+
+  const handleStatusChange = (newStatus: TestCaseStatus) => {
+    const updatedTestCase = { ...testCase, status: newStatus };
+    setTestCase(updatedTestCase);
+
+    // In a real app, you would also update sessionStorage and your database here
+  };
+
+  return (
+    <Collapsible asChild open={isOpen} onOpenChange={setIsOpen}>
+      <>
+        <TableRow className="cursor-pointer" asChild>
+          <CollapsibleTrigger asChild>
+            <tr className="hover:bg-muted/50">
+              <TableCell className="font-medium">{testCase.title}</TableCell>
+              <TableCell>
+                <Badge className={`border-transparent ${statusColors[testCase.status]}`}>
+                  {testCase.status}
+                </Badge>
+              </TableCell>
+              <TableCell className="hidden lg:table-cell">
+                <div className="flex flex-wrap gap-1">
+                  {testCase.complianceTags.slice(0, 2).map((tag) => (
+                    <Badge key={tag} variant="outline">
+                      {tag}
+                    </Badge>
+                  ))}
+                  {testCase.complianceTags.length > 2 && (
+                    <Badge variant="outline">+{testCase.complianceTags.length - 2}</Badge>
+                  )}
+                </div>
+              </TableCell>
+              <TableCell className="text-right">
+                <Button variant="ghost" size="icon" className="transition-transform data-[state=open]:rotate-180">
+                  <ChevronDown className="h-4 w-4" />
+                  <span className="sr-only">Toggle Details</span>
+                </Button>
+              </TableCell>
+            </tr>
+          </CollapsibleTrigger>
+        </TableRow>
+        <CollapsibleContent asChild>
+          <tr>
+            <td colSpan={4}>
+              <div className="grid gap-6 p-4 bg-muted/20">
+                <div>
+                  <h4 className="font-semibold mb-2">Test Steps</h4>
+                  <ol className="list-decimal list-inside space-y-2">
+                    {testCase.steps.map((step, index) => (
+                      <li key={index}>{step}</li>
+                    ))}
+                  </ol>
+                </div>
+                <Separator />
+                <div>
+                  <h4 className="font-semibold mb-2">Expected Result</h4>
+                  <p className="text-sm">{testCase.expectedResult}</p>
+                </div>
+                <Separator />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+                    <div>
+                        <Label htmlFor={`status-${testCase.id}`}>Status</Label>
+                        <Select value={testCase.status} onValueChange={handleStatusChange}>
+                            <SelectTrigger id={`status-${testCase.id}`}>
+                            <SelectValue placeholder="Set status" />
+                            </SelectTrigger>
+                            <SelectContent>
+                            {(['Generated', 'Under Review', 'Approved'] as TestCaseStatus[]).map(
+                                (s) => (
+                                <SelectItem key={s} value={s}>
+                                    {s}
+                                </SelectItem>
+                                )
+                            )}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <Button disabled={testCase.status !== 'Approved'}>
+                        Export to Jira
+                    </Button>
+                </div>
+              </div>
+            </td>
+          </tr>
+        </CollapsibleContent>
+      </>
+    </Collapsible>
+  );
+}
+
 
 export default function TestCasesPage() {
   const [allTestCases, setAllTestCases] = useState<TestCase[]>(mockTestCases);
@@ -91,7 +195,7 @@ export default function TestCasesPage() {
             <CardHeader>
                 <CardTitle className="font-headline">Test Cases by Project</CardTitle>
                 <CardDescription>
-                Manage and review all generated test cases, grouped by their source document.
+                Manage and review all generated test cases, grouped by their source document. Click a row to expand.
                 </CardDescription>
             </CardHeader>
         </Card>
@@ -121,36 +225,7 @@ export default function TestCasesPage() {
                     </TableHeader>
                     <TableBody>
                         {doc.testCases.map((testCase) => (
-                        <TableRow key={testCase.id}>
-                            <TableCell className="font-medium">{testCase.title}</TableCell>
-                            <TableCell>
-                            <Badge
-                                className={`border-transparent ${statusColors[testCase.status]}`}
-                            >
-                                {testCase.status}
-                            </Badge>
-                            </TableCell>
-                            <TableCell className="hidden lg:table-cell">
-                            <div className="flex flex-wrap gap-1">
-                                {testCase.complianceTags.slice(0, 2).map((tag) => (
-                                <Badge key={tag} variant="outline">
-                                    {tag}
-                                </Badge>
-                                ))}
-                                {testCase.complianceTags.length > 2 && (
-                                    <Badge variant="outline">+{testCase.complianceTags.length - 2}</Badge>
-                                )}
-                            </div>
-                            </TableCell>
-                            <TableCell className="text-right">
-                            <Button variant="ghost" size="icon" asChild>
-                                <Link href={`/test-cases/${testCase.id}`}>
-                                <ArrowRight className="h-4 w-4" />
-                                <span className="sr-only">View</span>
-                                </Link>
-                            </Button>
-                            </TableCell>
-                        </TableRow>
+                          <TestCaseRow key={testCase.id} testCase={testCase} />
                         ))}
                     </TableBody>
                     </Table>
