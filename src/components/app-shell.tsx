@@ -1,3 +1,4 @@
+
 import {
   SidebarProvider,
   Sidebar,
@@ -10,7 +11,7 @@ import {
   SidebarInset,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
-import { Home, FileText, ListChecks, Settings, FolderUp, BarChart } from "lucide-react";
+import { Home, FileText, ListChecks, Settings, FolderUp, BarChart, PlusCircle } from "lucide-react";
 import Link from "next/link";
 import { UserNav } from "./user-nav";
 import { Button } from "./ui/button";
@@ -19,6 +20,7 @@ import { UploadDocumentDialog } from "./upload-document-dialog";
 
 const navItems = [
   { href: "/documents", icon: Home, label: "Dashboard" },
+  { href: "/documents", icon: FileText, label: "Projects" },
   { href: "/test-cases", icon: ListChecks, label: "Test Cases" },
   { href: "/analytics", icon: BarChart, label: "Analytics" },
   { href: "/settings", icon: Settings, label: "Settings" },
@@ -66,7 +68,7 @@ export function AppShell({ children, pageTitle }: { children: React.ReactNode, p
           <div className="ml-auto flex items-center gap-4">
             <UploadDocumentDialog>
               <Button>
-                <FolderUp className="mr-2 h-4 w-4" /> Upload Document
+                <PlusCircle className="mr-2 h-4 w-4" /> Create Project
               </Button>
             </UploadDocumentDialog>
             <UserNav />

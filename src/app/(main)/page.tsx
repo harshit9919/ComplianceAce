@@ -1,3 +1,4 @@
+
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import {
@@ -7,8 +8,9 @@ import {
   CardTitle,
   CardDescription,
 } from '@/components/ui/card';
-import { ArrowRight, FileText, ListChecks, CheckCircle } from 'lucide-react';
+import { ArrowRight, FileText, ListChecks, CheckCircle, PlusCircle } from 'lucide-react';
 import { mockDocuments, mockTestCases } from '@/lib/data';
+import { UploadDocumentDialog } from '@/components/upload-document-dialog';
 
 export default function DashboardPage() {
   const totalDocs = mockDocuments.length;
@@ -21,7 +23,7 @@ export default function DashboardPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
-              Documents Processed
+              Projects
             </CardTitle>
             <FileText className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
@@ -42,7 +44,7 @@ export default function DashboardPage() {
           <CardContent>
             <div className="text-2xl font-bold">{totalTests}</div>
             <p className="text-xs text-muted-foreground">
-              Across all documents.
+              Across all projects.
             </p>
           </CardContent>
         </Card>
@@ -69,15 +71,15 @@ export default function DashboardPage() {
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col items-start rounded-lg border p-6">
-            <h3 className="text-lg font-semibold mb-2">Upload a Document</h3>
+            <h3 className="text-lg font-semibold mb-2">Create a New Project</h3>
             <p className="text-sm text-muted-foreground mb-4">
-              Start by uploading a new requirement document to be parsed and analyzed by the AI.
+              Start by uploading a requirement document to be parsed and analyzed by the AI.
             </p>
-            <Button asChild>
-              <Link href="/documents">
-                Upload Document <ArrowRight className="ml-2 h-4 w-4" />
-              </Link>
-            </Button>
+            <UploadDocumentDialog>
+                <Button>
+                    <PlusCircle className="mr-2 h-4 w-4" /> Create Project
+                </Button>
+            </UploadDocumentDialog>
           </div>
           <div className="flex flex-col items-start rounded-lg border p-6">
             <h3 className="text-lg font-semibold mb-2">View Test Cases</h3>

@@ -49,7 +49,7 @@ export function UploadDocumentDialog({ children }: { children: React.ReactNode }
 
         if (result.success && result.document) {
             toast({
-                title: "Upload Successful",
+                title: "Project Created",
                 description: "Your document has been added. Redirecting...",
             });
 
@@ -88,16 +88,15 @@ export function UploadDocumentDialog({ children }: { children: React.ReactNode }
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle className="font-headline">Upload a Requirement Document</DialogTitle>
+          <DialogTitle className="font-headline">Create a New Project</DialogTitle>
           <DialogDescription>
-            Select a file to upload (PDF, DOCX, TXT, PNG, JPG). The content will
-            be parsed and analyzed.
+            Upload a requirement document (PDF, DOCX, TXT, etc.) to start a new project. The content will be parsed and made ready for AI analysis.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleUpload}>
             <div className="grid w-full items-center gap-4 py-4">
             <div className="flex flex-col space-y-1.5">
-                <Label htmlFor="file">Document File</Label>
+                <Label htmlFor="file">Requirement Document</Label>
                 <Input id="file" name="file" type="file" required disabled={isUploading}/>
             </div>
             </div>
@@ -108,7 +107,7 @@ export function UploadDocumentDialog({ children }: { children: React.ReactNode }
                     </Button>
                 </DialogClose>
                 <Button type="submit" disabled={isUploading}>
-                    {isUploading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin"/> Uploading...</> : "Upload & Process"}
+                    {isUploading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin"/> Creating...</> : "Create & Process"}
                 </Button>
             </DialogFooter>
         </form>
