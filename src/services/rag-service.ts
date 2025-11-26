@@ -290,12 +290,17 @@ class HealthcareComplianceRAG {
       const parsed = JSON.parse(cleaned);
       return Array.isArray(parsed) ? parsed : null;
     } catch {
+      console.error("DEBUG: Failed to parse JSON directly. Attempting to extract from string.");
       const match = cleaned.match(/\[[\s\S]*\]/);
-      if (!match) return null;
+      if (!match) {
+        console.error("DEBUG: No JSON array found in the string.");
+        return null;
+      }
 
       try {
         return JSON.parse(match[0]);
-      } catch {
+      } catch(e) {
+        console.error("DEBUG: Failed to parse extracted JSON array.", e);
         return null;
       }
     }
@@ -311,16 +316,22 @@ class HealthcareComplianceRAG {
     tags: string[],
     complianceInfo: string
   ): Promise<RagTestCase[] | null> {
-    const { text } = await ai.generate({
-      prompt: this.buildPrompt(requirement, iec, tags, complianceInfo),
+    const prompt = this.buildPrompt(requirement, iec, tags, complianceInfo);
+    console.log("DEBUG: Sending the following prompt to AI:", prompt);
+
+    const { text, usage } = await ai.generate({
+      prompt,
       config: {
-        temperature: 0.1,
-        maxOutputTokens: 4000,
-        topP: 0.7,
+        temperature: 0.2,
+        maxOutputTokens: 4096,
+        topP: 0.8,
       },
     });
 
     const raw = text?.trim() ?? '';
+    console.log("DEBUG: Received raw response from AI:", raw);
+    console.log("DEBUG: AI usage stats:", usage);
+
     return this.parseJsonSafe(raw);
   }
 
@@ -335,7 +346,8 @@ class HealthcareComplianceRAG {
     complianceInfo: string
   ) {
     return `
-Generate 5-8 comprehensive, IEC 62304-compliant software test cases based on the following requirement.
+You are an expert Test Case Generator for medical device software.
+Generate 5 comprehensive, IEC 62304-compliant software test cases based on the provided requirement.
 The output MUST be a valid JSON array of objects, and nothing else.
 
 Requirement: "${requirement}"
@@ -343,24 +355,24 @@ Requirement: "${requirement}"
 Context:
 - IEC 62304 Safety Class: ${iec.safety_class} (${iec.risk_level} Risk)
 - Applicable Compliance Standards: ${tags.join(', ')}
-- Relevant Compliance Data: ${complianceInfo || 'N/A'}
+- Relevant Compliance Data from Knowledge Base: ${complianceInfo || 'N/A'}
 
 Each test case object in the JSON array must have the following fields:
 - test_case_id: (e.g., "TC-001")
 - title: string
 - description: string
-- test_type: ("positive", "negative", "boundary", or "edge")
+- test_type: string ("positive", "negative", "boundary", "edge", "performance", "security")
 - test_steps: string[]
 - expected_results: string
-- test_data: string
-- priority: ("High", "Medium", or "Low")
-- severity: ("High", "Medium", or "Low")
+- test_data: string (Provide example data)
+- priority: string ("High", "Medium", or "Low")
+- severity: string ("High", "Medium", or "Low")
 - automation_feasible: boolean
 - estimated_duration: string (e.g., "5 minutes")
 - compliance_tags: string[]
 - iec_62304_class: string ("A", "B", or "C")
 - risk_level: string ("High", "Medium", or "Low")
-- traceability: string (Link back to the requirement)
+- traceability: string (Link back to the specific requirement ID if available)
 
 Example test case object:
 {
@@ -370,7 +382,7 @@ Example test case object:
   "test_type": "positive",
   "test_steps": ["Navigate to login page", "Enter valid username and password", "Click submit"],
   "expected_results": "User is redirected to the dashboard.",
-  "test_data": "Valid user credentials",
+  "test_data": "Username: testuser, Password: ValidPassword123!",
   "priority": "High",
   "severity": "High",
   "automation_feasible": true,
@@ -422,17 +434,21 @@ Return ONLY the JSON array. Do not include any other text or markdown formatting
   public async generateComprehensiveTestCases(
     requirementText: string
   ): Promise<GeneratorResponse> {
+    console.log("DEBUG: Starting RAG process for requirement:", requirementText);
     try {
       // STEP 1 — PHI scrub
       const { deIdentifiedText, phiFound } = this.deIdentifyPhi(
         requirementText
       );
+      console.log("DEBUG: Step 1/7 - PHI Scrub Complete. De-identified text:", deIdentifiedText, "PHI Found:", phiFound);
 
       // STEP 2 — Compliance matching
       const matching = this.findMatchingCompliance(deIdentifiedText);
+      console.log("DEBUG: Step 2/7 - Compliance Matching Complete. Matches found:", matching.length);
 
       // STEP 3 — IEC class
       const iec = this.classifyIec62304(deIdentifiedText);
+      console.log("DEBUG: Step 3/7 - IEC Classification Complete. Class:", iec.safety_class);
 
       // STEP 4 — Compliance tags
       const tags =
@@ -445,6 +461,7 @@ Return ONLY the JSON array. Do not include any other text or markdown formatting
       }
 
       const canonicalTags = Array.from(new Set(tags));
+      console.log("DEBUG: Step 4/7 - Compliance Tags Assembled. Tags:", canonicalTags);
 
       // STEP 5 — Build compliance info
       const compInfo = matching
@@ -456,8 +473,10 @@ Return ONLY the JSON array. Do not include any other text or markdown formatting
             )}`
         )
         .join('\n');
+      console.log("DEBUG: Step 5/7 - Compliance Info for Prompt Complete.");
 
       // STEP 6 — LLM test case generation
+      console.log("DEBUG: Step 6/7 - Running LLM to generate test cases...");
       let cases = await this.runLLM(
         deIdentifiedText,
         iec,
@@ -466,6 +485,7 @@ Return ONLY the JSON array. Do not include any other text or markdown formatting
       );
 
       if (!cases || cases.length === 0) {
+        console.error("DEBUG: LLM generation or parsing failed. Using fallback cases.");
         // Fallback
         return {
           status: 'error',
@@ -487,13 +507,15 @@ Return ONLY the JSON array. Do not include any other text or markdown formatting
           test_types_generated: ['fallback'],
         };
       }
+      console.log("DEBUG: Step 6/7 - LLM Test Case Generation Successful. Cases found:", cases.length);
 
       // Inject compliance tags
       cases = cases.map((tc) => ({
         ...tc,
         compliance_tags: canonicalTags,
       }));
-
+      
+      console.log("DEBUG: Step 7/7 - RAG process finished successfully.");
       return {
         status: 'success',
         test_cases: cases,
@@ -513,7 +535,7 @@ Return ONLY the JSON array. Do not include any other text or markdown formatting
         test_types_generated: ['rag'],
       };
     } catch (err) {
-      console.error('RAG Service Error:', err);
+      console.error('DEBUG: RAG Service Error - Caught exception in top-level try/catch block.', err);
       return {
         status: 'error',
         message: (err as Error).message || 'RAG service failed.',
@@ -570,3 +592,5 @@ export async function getHealthcareComplianceGenerator() {
   await cached.initialize();
   return cached;
 }
+
+    
