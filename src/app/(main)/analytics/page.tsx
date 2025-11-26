@@ -34,7 +34,7 @@ import { Button } from '@/components/ui/button';
 import { useEffect, useState, useMemo, useRef } from 'react';
 import type { TestCase, RequirementDocument } from '@/lib/types';
 import { mockTestCases, mockDocuments } from '@/lib/data';
-import { BarChartIcon, Link as LinkIcon, AlertTriangle, Download, Loader2 } from 'lucide-react';
+import { BarChartIcon, Link as LinkIcon, AlertTriangle, Download, Loader2, CheckCircle, FileText, Activity } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
@@ -104,22 +104,38 @@ export default function AnalyticsPage() {
     return allTestCases.filter(tc => tc.documentId === selectedProjectId);
   }, [allTestCases, selectedProjectId]);
 
-  const chartData = useMemo(() => {
-    const statusCounts = selectedProjectTestCases.reduce(
-      (acc, tc) => {
-        acc[tc.status] = (acc[tc.status] || 0) + 1;
-        return acc;
-      },
-      {} as Record<string, number>
-    );
+  const stats = useMemo(() => {
+    const statusCounts = {
+      Generated: 0,
+      'Under Review': 0,
+      Approved: 0,
+    };
+    let withCompliance = 0;
+    let withoutCompliance = 0;
 
-    const data: ChartData[] = Object.entries(statusCounts).map(([status, count]) => ({
+    selectedProjectTestCases.forEach(tc => {
+      statusCounts[tc.status] = (statusCounts[tc.status] || 0) + 1;
+      if (tc.complianceTags && tc.complianceTags.length > 0) {
+        withCompliance++;
+      } else {
+        withoutCompliance++;
+      }
+    });
+
+    return {
+      total: selectedProjectTestCases.length,
+      statusCounts,
+      withCompliance,
+      withoutCompliance,
+    };
+  }, [selectedProjectTestCases]);
+  
+  const chartData: ChartData[] = useMemo(() => {
+    return Object.entries(stats.statusCounts).map(([status, count]) => ({
       status,
       count,
     }));
-    
-    return data;
-  }, [selectedProjectTestCases]);
+  }, [stats.statusCounts]);
 
   const selectedProject = useMemo(() => {
     if (!selectedProjectId) return null;
@@ -132,13 +148,19 @@ export default function AnalyticsPage() {
     setIsDownloading(true);
     try {
         const canvas = await html2canvas(reportRef.current, {
-            scale: 2, // Increase resolution
+            scale: 2,
             useCORS: true,
-            backgroundColor: null, // Use element's background
+            backgroundColor: null,
+            onclone: (document) => {
+              // Ensure the background color is applied for the canvas capture
+              const clonedElement = document.querySelector('.report-container');
+              if (clonedElement) {
+                (clonedElement as HTMLElement).style.backgroundColor = 'hsl(var(--background))';
+              }
+            }
         });
         const imgData = canvas.toDataURL('image/png');
         
-        // A4 page dimensions in mm: 210 x 297
         const pdf = new jsPDF('p', 'mm', 'a4');
         const pdfWidth = pdf.internal.pageSize.getWidth();
         const pdfHeight = pdf.internal.pageSize.getHeight();
@@ -147,17 +169,26 @@ export default function AnalyticsPage() {
         const imgHeight = canvas.height;
         const ratio = imgWidth / imgHeight;
 
-        let finalImgWidth = pdfWidth - 20; // with margin
+        let finalImgWidth = pdfWidth - 20;
         let finalImgHeight = finalImgWidth / ratio;
         
-        if (finalImgHeight > pdfHeight - 20) {
-            finalImgHeight = pdfHeight - 20;
+        if (finalImgHeight > pdfHeight - 40) { // Add more margin for title
+            finalImgHeight = pdfHeight - 40;
             finalImgWidth = finalImgHeight * ratio;
         }
 
         const x = (pdfWidth - finalImgWidth) / 2;
-        const y = 10; // top margin
+        const y = 25; // top margin for image
 
+        // Add Title and Date
+        pdf.setFontSize(22);
+        pdf.setFont("helvetica", "bold");
+        pdf.text(`Analytics Report: ${selectedProject.title}`, pdfWidth / 2, 15, { align: 'center' });
+
+        pdf.setFontSize(10);
+        pdf.setFont("helvetica", "normal");
+        pdf.text(`Generated on: ${new Date().toLocaleDateString()}`, pdfWidth / 2, 20, { align: 'center' });
+        
         pdf.addImage(imgData, 'PNG', x, y, finalImgWidth, finalImgHeight);
         pdf.save(`Analytics-Report-${selectedProject.title.replace(/\s/g, '_')}.pdf`);
     } catch (error) {
@@ -200,7 +231,7 @@ export default function AnalyticsPage() {
         </CardHeader>
         <CardContent>
           {!selectedProjectId ? (
-              <div className="flex min-h-[350px] flex-col items-center justify-center rounded-md border border-dashed py-12 text-center">
+              <div className="flex min-h-[450px] flex-col items-center justify-center rounded-md border border-dashed py-12 text-center">
                   <BarChartIcon className="h-12 w-12 text-muted-foreground" />
                   <h3 className="mt-4 text-lg font-semibold">No Project Selected</h3>
                   <p className="mt-2 text-sm text-muted-foreground">
@@ -208,40 +239,74 @@ export default function AnalyticsPage() {
                   </p>
               </div>
           ) : (
-             <div ref={reportRef} className="space-y-6 bg-background p-4 rounded-lg">
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Test Case Status Overview</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <ChartContainer config={chartConfig} className="min-h-[200px] w-full">
-                        <ResponsiveContainer width="100%" height={350}>
-                            <BarChart data={chartData} accessibilityLayer>
-                            <CartesianGrid vertical={false} />
-                            <XAxis
-                                dataKey="status"
-                                tickLine={false}
-                                tickMargin={10}
-                                axisLine={false}
-                                tickFormatter={(value) => value}
-                            />
-                            <YAxis allowDecimals={false} />
-                            <ChartTooltip
-                                cursor={false}
-                                content={<ChartTooltipContent indicator="dot" />}
-                            />
-                            <Bar dataKey="count" radius={4}>
-                                {chartData.map((entry) => {
-                                    const statusKey = entry.status.replace(' ', '') as keyof typeof chartConfig;
-                                    const color = chartConfig[statusKey]?.color || chartConfig[entry.status as keyof typeof chartConfig]?.color;
-                                    return <Cell key={`cell-${entry.status}`} fill={color} />;
-                                })}
-                            </Bar>
-                            </BarChart>
-                        </ResponsiveContainer>
-                        </ChartContainer>
-                    </CardContent>
-                </Card>
+             <div ref={reportRef} className="space-y-6 bg-background p-4 rounded-lg report-container">
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                  <Card>
+                      <CardHeader>
+                          <CardTitle>Report Summary</CardTitle>
+                          <CardDescription>Key metrics for the selected project.</CardDescription>
+                      </CardHeader>
+                      <CardContent className="grid gap-4 text-sm">
+                          <div className="flex items-center justify-between">
+                              <span className="flex items-center gap-2 text-muted-foreground"><FileText className="h-4 w-4"/>Total Test Cases</span>
+                              <span className="font-bold text-lg">{stats.total}</span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                              <span className="flex items-center gap-2 text-muted-foreground"><Activity className="h-4 w-4 text-blue-500"/>Generated</span>
+                              <span>{stats.statusCounts.Generated}</span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                              <span className="flex items-center gap-2 text-muted-foreground"><Activity className="h-4 w-4 text-yellow-500"/>Under Review</span>
+                              <span>{stats.statusCounts['Under Review']}</span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                              <span className="flex items-center gap-2 text-muted-foreground"><Activity className="h-4 w-4 text-green-500"/>Approved</span>
+                              <span>{stats.statusCounts.Approved}</span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                              <span className="flex items-center gap-2 text-muted-foreground"><CheckCircle className="h-4 w-4 text-green-500"/>With Compliance Tags</span>
+                              <span>{stats.withCompliance}</span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                              <span className="flex items-center gap-2 text-muted-foreground"><AlertTriangle className="h-4 w-4 text-red-500"/>Without Compliance Tags</span>
+                              <span className="font-bold">{stats.withoutCompliance}</span>
+                          </div>
+                      </CardContent>
+                  </Card>
+                  <Card>
+                      <CardHeader>
+                          <CardTitle>Test Case Status Overview</CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                          <ChartContainer config={chartConfig} className="min-h-[250px] w-full">
+                          <ResponsiveContainer width="100%" height={250}>
+                              <BarChart data={chartData} accessibilityLayer margin={{ top: 20, right: 20, left: -10, bottom: 0 }}>
+                              <CartesianGrid vertical={false} />
+                              <XAxis
+                                  dataKey="status"
+                                  tickLine={false}
+                                  tickMargin={10}
+                                  axisLine={false}
+                                  tickFormatter={(value) => value}
+                              />
+                              <YAxis allowDecimals={false} />
+                              <ChartTooltip
+                                  cursor={false}
+                                  content={<ChartTooltipContent indicator="dot" />}
+                              />
+                              <Bar dataKey="count" radius={4}>
+                                  {chartData.map((entry) => {
+                                      const statusKey = entry.status.replace(' ', '') as keyof typeof chartConfig;
+                                      const color = chartConfig[statusKey]?.color || chartConfig[entry.status as keyof typeof chartConfig]?.color;
+                                      return <Cell key={`cell-${entry.status}`} fill={color} />;
+                                  })}
+                              </Bar>
+                              </BarChart>
+                          </ResponsiveContainer>
+                          </ChartContainer>
+                      </CardContent>
+                  </Card>
+                </div>
 
                 <Card>
                     <CardHeader>
