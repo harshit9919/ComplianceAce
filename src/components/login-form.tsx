@@ -42,14 +42,21 @@ export function LoginForm() {
     });
 
     async function onSubmit(values: z.infer<typeof formSchema>) {
-        // Mock login logic
-        console.log(values);
-        toast({
-            title: "Login Successful",
-            description: "Redirecting to your dashboard...",
-        });
-        await new Promise((resolve) => setTimeout(resolve, 1000));
-        router.push("/documents");
+        // Mock login logic with credential check
+        if (values.email === 'admin@example.com' && values.password === 'password') {
+            toast({
+                title: "Login Successful",
+                description: "Redirecting to your dashboard...",
+            });
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+            router.push("/documents");
+        } else {
+            toast({
+                variant: "destructive",
+                title: "Login Failed",
+                description: "Invalid credentials. Please try again.",
+            });
+        }
     }
 
     async function onGoogleSignIn() {
