@@ -19,6 +19,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
 import { uploadDocumentAction } from "@/lib/actions";
 import { Loader2 } from "lucide-react";
+import type { RequirementDocument } from "@/lib/types";
 
 export function UploadDocumentDialog({ children }: { children: React.ReactNode }) {
     const [open, setOpen] = useState(false);
@@ -51,9 +52,23 @@ export function UploadDocumentDialog({ children }: { children: React.ReactNode }
                 title: "Upload Successful",
                 description: "Your document has been added. Redirecting...",
             });
+
+            // --- Start of new logic ---
+            // Save the new document to sessionStorage
+            try {
+                const storedDocsString = sessionStorage.getItem('uploadedDocuments');
+                const storedDocs: RequirementDocument[] = storedDocsString ? JSON.parse(storedDocsString) : [];
+                // Add the new document to the beginning of the list
+                storedDocs.unshift(result.document);
+                sessionStorage.setItem('uploadedDocuments', JSON.stringify(storedDocs));
+            } catch (e) {
+                console.error("Failed to save document to sessionStorage", e);
+            }
+            // --- End of new logic ---
+
             setOpen(false);
             
-            // Pass document data as query params to the details page
+            // Pass document data as query params to the details page for immediate viewing
             const query = new URLSearchParams({
                 doc: JSON.stringify(result.document),
             }).toString();

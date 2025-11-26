@@ -20,7 +20,7 @@ import {
   generateSummaryAndSections,
   generateTestCasesAction,
 } from '@/lib/actions';
-import { useActionState, useEffect, useState, use, useRef } from 'react';
+import { useActionState, useEffect, useState, use, Suspense } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Loader2, Wand2, FileText, Bot } from 'lucide-react';
 import {
@@ -31,7 +31,7 @@ import {
 } from '@/components/ui/accordion';
 import { useToast } from '@/hooks/use-toast';
 import { mockDocuments } from '@/lib/data';
-import { notFound, useSearchParams } from 'next/navigation';
+import { notFound, useSearchParams, useParams } from 'next/navigation';
 import { getAllComplianceLabels } from '@/lib/compliance';
 
 function SubmitButton({ text, icon: Icon }: { text: string, icon: React.ElementType }) {
@@ -225,14 +225,15 @@ function DocumentDetailClient({ document }: { document: RequirementDocument }) {
   );
 }
 
-// This is the default export which is a Server Component
-export default function DocumentDetailPageWrapper({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
-  const params = use(paramsPromise);
+
+function DocumentDetailPageContent() {
+  const params = useParams<{ id: string }>();
   const searchParams = useSearchParams();
   const docQuery = searchParams.get('doc');
   
   let document: RequirementDocument | undefined;
 
+  // Priority 1: Check for document data in the URL query parameters
   if (docQuery) {
     try {
       const doc = JSON.parse(docQuery);
@@ -248,7 +249,23 @@ export default function DocumentDetailPageWrapper({ params: paramsPromise }: { p
     }
   }
 
-  // If document not found in query, fall back to mock data
+  // Priority 2: Check sessionStorage for uploaded documents
+  if (!document) {
+    try {
+      const storedDocsString = sessionStorage.getItem('uploadedDocuments');
+      if (storedDocsString) {
+        const uploadedDocs: RequirementDocument[] = JSON.parse(storedDocsString);
+        document = uploadedDocs.find((doc) => doc.id === params.id);
+        if (document) {
+            document.createdAt = new Date(document.createdAt);
+        }
+      }
+    } catch (e) {
+        console.error("Failed to parse documents from sessionStorage", e);
+    }
+  }
+
+  // Priority 3: Fall back to static mock data
   if (!document) {
       document = mockDocuments.find((doc) => doc.id === params.id);
   }
@@ -258,4 +275,13 @@ export default function DocumentDetailPageWrapper({ params: paramsPromise }: { p
   }
 
   return <DocumentDetailClient document={document} />;
+}
+
+// This is the default export which is a Server Component wrapper
+export default function DocumentDetailPageWrapper() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <DocumentDetailPageContent />
+    </Suspense>
+  )
 }

@@ -6,7 +6,6 @@ import { summarizeDocument } from '@/ai/flows/summarize-document';
 import { extractSections } from '@/ai/flows/extract-sections';
 import { generateTestCases } from '@/ai/flows/generate-test-cases';
 import { revalidatePath } from 'next/cache';
-import { mockDocuments } from './data';
 import type { RequirementDocument } from './types';
 
 const summarySchema = z.object({
@@ -167,8 +166,7 @@ export async function uploadDocumentAction(formData: FormData) {
         complianceTags: ['ISO 9001', 'SOC 2'], // Mock tags
     };
 
-    // Add to the mock data array so it shows on the main list
-    mockDocuments.unshift(newDocument);
+    // Revalidate the path so the new data can be shown if needed, but we primarily rely on client-side state
     revalidatePath('/documents');
     
     // Return the full document object so the client can navigate
