@@ -58,12 +58,12 @@ function TestCaseRow({ testCase: initialTestCase }: { testCase: TestCase }) {
           <CollapsibleTrigger asChild>
             <tr className="hover:bg-muted/50">
               <TableCell className="font-medium">{testCase.title}</TableCell>
-              <TableCell>
+              <TableCell className="w-[120px]">
                 <Badge className={`border-transparent ${statusColors[testCase.status]}`}>
                   {testCase.status}
                 </Badge>
               </TableCell>
-              <TableCell className="hidden lg:table-cell">
+              <TableCell className="hidden w-[200px] lg:table-cell">
                 <div className="flex flex-wrap gap-1">
                   {testCase.complianceTags.slice(0, 2).map((tag) => (
                     <Badge key={tag} variant="outline">
@@ -75,7 +75,7 @@ function TestCaseRow({ testCase: initialTestCase }: { testCase: TestCase }) {
                   )}
                 </div>
               </TableCell>
-              <TableCell className="text-right">
+              <TableCell className="w-[50px] text-right">
                 <Button variant="ghost" size="icon" className="transition-transform data-[state=open]:rotate-180">
                   <ChevronDown className="h-4 w-4" />
                   <span className="sr-only">Toggle Details</span>
