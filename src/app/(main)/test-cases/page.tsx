@@ -20,7 +20,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { mockTestCases, mockDocuments } from "@/lib/data";
-import { FileText, ChevronDown } from "lucide-react";
+import { FileText, ChevronDown, Pencil, Save, XCircle } from "lucide-react";
 import type { TestCase, TestCaseStatus, RequirementDocument } from "@/lib/types";
 import { useEffect, useState, useMemo } from "react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -33,6 +33,8 @@ import {
 } from '@/components/ui/select';
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 
 const statusColors: Record<TestCaseStatus, string> = {
   Generated: "bg-blue-400/20 text-blue-400",
@@ -40,25 +42,59 @@ const statusColors: Record<TestCaseStatus, string> = {
   Approved: "bg-green-400/20 text-green-400",
 };
 
-function TestCaseRow({ testCase: initialTestCase }: { testCase: TestCase }) {
+const statusOrder: Record<TestCaseStatus, number> = {
+  'Generated': 1,
+  'Under Review': 2,
+  'Approved': 3,
+};
+
+function TestCaseRow({ testCase: initialTestCase, onUpdate }: { testCase: TestCase, onUpdate: (updatedTestCase: TestCase) => void }) {
   const [testCase, setTestCase] = useState<TestCase>(initialTestCase);
   const [isOpen, setIsOpen] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+
+  // State for edited values
+  const [editedTitle, setEditedTitle] = useState(testCase.title);
+  const [editedDescription, setEditedDescription] = useState(testCase.description);
+  const [editedSteps, setEditedSteps] = useState(testCase.steps.join('\n'));
+  const [editedExpectedResult, setEditedExpectedResult] = useState(testCase.expectedResult);
+  
+
+  useEffect(() => {
+    setTestCase(initialTestCase);
+    resetEditedFields();
+  }, [initialTestCase]);
+
+  const resetEditedFields = () => {
+    setEditedTitle(initialTestCase.title);
+    setEditedDescription(initialTestCase.description);
+    setEditedSteps(initialTestCase.steps.join('\n'));
+    setEditedExpectedResult(initialTestCase.expectedResult);
+  };
+
 
   const handleStatusChange = (newStatus: TestCaseStatus) => {
     const updatedTestCase = { ...testCase, status: newStatus };
     setTestCase(updatedTestCase);
+    onUpdate(updatedTestCase);
+  };
 
-    // In a real app, you would also update sessionStorage and your database here
-    try {
-      const storedTcsString = sessionStorage.getItem('generatedTestCases');
-      if (storedTcsString) {
-        const storedTcs: TestCase[] = JSON.parse(storedTcsString);
-        const updatedTcs = storedTcs.map(tc => tc.id === updatedTestCase.id ? updatedTestCase : tc);
-        sessionStorage.setItem('generatedTestCases', JSON.stringify(updatedTcs));
-      }
-    } catch (e) {
-      console.error("Failed to update test case in sessionStorage", e);
-    }
+  const handleSave = () => {
+    const updatedTestCase: TestCase = {
+      ...testCase,
+      title: editedTitle,
+      description: editedDescription,
+      steps: editedSteps.split('\n').filter(step => step.trim() !== ''),
+      expectedResult: editedExpectedResult,
+    };
+    setTestCase(updatedTestCase);
+    onUpdate(updatedTestCase);
+    setIsEditing(false);
+  };
+
+  const handleCancel = () => {
+    resetEditedFields();
+    setIsEditing(false);
   };
   
   const shortDescription = (testCase.description || 'No description').substring(0, 70) + '...';
@@ -102,8 +138,29 @@ function TestCaseRow({ testCase: initialTestCase }: { testCase: TestCase }) {
         <CollapsibleContent asChild>
           <tr>
             <td colSpan={5}>
-              <div className="bg-muted/30 p-6">
-                <div className="grid gap-6">
+              <div className="bg-muted/30 p-6 space-y-6">
+                
+                {isEditing ? (
+                  <div className="space-y-4">
+                    <div>
+                      <Label htmlFor={`title-${testCase.id}`}>Title</Label>
+                      <Input id={`title-${testCase.id}`} value={editedTitle} onChange={e => setEditedTitle(e.target.value)} />
+                    </div>
+                    <div>
+                      <Label htmlFor={`desc-${testCase.id}`}>Description</Label>
+                      <Textarea id={`desc-${testCase.id}`} value={editedDescription} onChange={e => setEditedDescription(e.target.value)} />
+                    </div>
+                    <div>
+                      <Label htmlFor={`steps-${testCase.id}`}>Test Steps (one per line)</Label>
+                      <Textarea id={`steps-${testCase.id}`} value={editedSteps} onChange={e => setEditedSteps(e.target.value)} className="min-h-[120px] font-mono" />
+                    </div>
+                    <div>
+                      <Label htmlFor={`expected-${testCase.id}`}>Expected Result</Label>
+                      <Textarea id={`expected-${testCase.id}`} value={editedExpectedResult} onChange={e => setEditedExpectedResult(e.target.value)} />
+                    </div>
+                  </div>
+                ) : (
+                  <>
                     <div>
                         <h4 className="mb-2 font-semibold">Test Steps</h4>
                         <ol className="list-decimal list-inside space-y-2 text-sm">
@@ -117,29 +174,48 @@ function TestCaseRow({ testCase: initialTestCase }: { testCase: TestCase }) {
                         <h4 className="mb-2 font-semibold">Expected Result</h4>
                         <p className="text-sm">{testCase.expectedResult}</p>
                     </div>
-                    <Separator />
-                    <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-2">
-                        <div>
-                            <Label htmlFor={`status-${testCase.id}`}>Status</Label>
-                            <Select value={testCase.status} onValueChange={handleStatusChange}>
-                                <SelectTrigger id={`status-${testCase.id}`}>
-                                <SelectValue placeholder="Set status" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                {(['Generated', 'Under Review', 'Approved'] as TestCaseStatus[]).map(
-                                    (s) => (
-                                    <SelectItem key={s} value={s}>
-                                        {s}
-                                    </SelectItem>
-                                    )
-                                )}
-                                </SelectContent>
-                            </Select>
-                        </div>
+                  </>
+                )}
+
+                <Separator />
+                
+                <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-3">
+                  {isEditing ? (
+                    <>
+                      <div className="col-span-1 md:col-start-2 flex justify-end gap-2">
+                        <Button variant="outline" onClick={handleCancel}><XCircle className="mr-2"/>Cancel</Button>
+                        <Button onClick={handleSave}><Save className="mr-2"/>Save Changes</Button>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div>
+                          <Label htmlFor={`status-${testCase.id}`}>Status</Label>
+                          <Select value={testCase.status} onValueChange={handleStatusChange}>
+                              <SelectTrigger id={`status-${testCase.id}`}>
+                              <SelectValue placeholder="Set status" />
+                              </SelectTrigger>
+                              <SelectContent>
+                              {(['Generated', 'Under Review', 'Approved'] as TestCaseStatus[]).map(
+                                  (s) => (
+                                  <SelectItem key={s} value={s}>
+                                      {s}
+                                  </SelectItem>
+                                  )
+                              )}
+                              </SelectContent>
+                          </Select>
+                      </div>
+                      <div className="flex justify-end gap-2">
+                        <Button variant="outline" onClick={() => setIsEditing(true)}>
+                            <Pencil className="mr-2 h-4 w-4" /> Edit
+                        </Button>
                         <Button disabled={testCase.status !== 'Approved'}>
                             Export to Jira
                         </Button>
-                    </div>
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
             </td>
@@ -187,6 +263,22 @@ export default function TestCasesPage() {
     }
 
   }, []);
+
+  const handleTestCaseUpdate = (updatedTestCase: TestCase) => {
+    try {
+      const storedTcsString = sessionStorage.getItem('generatedTestCases');
+      if (storedTcsString) {
+        const storedTcs: TestCase[] = JSON.parse(storedTcsString);
+        const updatedTcs = storedTcs.map(tc => tc.id === updatedTestCase.id ? updatedTestCase : tc);
+        sessionStorage.setItem('generatedTestCases', JSON.stringify(updatedTcs));
+
+        // Also update the local state to trigger a re-render
+        setAllTestCases(prev => prev.map(tc => tc.id === updatedTestCase.id ? updatedTestCase : tc));
+      }
+    } catch (e) {
+      console.error("Failed to update test case in sessionStorage", e);
+    }
+  };
 
   const documentsWithTestCases = useMemo(() => {
     const testCasesByDocId = allTestCases.reduce((acc, testCase) => {
@@ -265,7 +357,7 @@ export default function TestCasesPage() {
                     </TableHeader>
                     <TableBody>
                         {doc.testCases.map((testCase) => (
-                          <TestCaseRow key={testCase.id} testCase={testCase} />
+                          <TestCaseRow key={testCase.id} testCase={testCase} onUpdate={handleTestCaseUpdate} />
                         ))}
                     </TableBody>
                     </Table>
