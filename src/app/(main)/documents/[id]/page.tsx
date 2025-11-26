@@ -20,7 +20,7 @@ import {
   generateSummaryAndSections,
   generateTestCasesAction,
 } from '@/lib/actions';
-import { useActionState, useEffect, useState, use } from 'react';
+import { useActionState, useEffect, useState, use, useRef } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Loader2, Wand2, FileText, Bot } from 'lucide-react';
 import {
@@ -32,11 +32,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { mockDocuments } from '@/lib/data';
 import { notFound, useSearchParams } from 'next/navigation';
-
-const complianceStandards = [
-  'FDA 510(k)', 'FDA 21 CFR Part 11', 'ISO 13485', 'IEC 62304',
-  'ISO 9001', 'ISO 27001', 'GDPR', 'SOC 2', 'HITRUST'
-];
+import { getAllComplianceLabels } from '@/lib/compliance';
 
 function SubmitButton({ text, icon: Icon }: { text: string, icon: React.ElementType }) {
   const { pending } = useFormStatus();
@@ -57,9 +53,17 @@ function DocumentDetailClient({ document }: { document: RequirementDocument }) {
   const [testCaseState, testCaseFormAction] = useActionState(generateTestCasesAction, null);
   const { toast } = useToast();
 
+  const [selectedStandards, setSelectedStandards] = useState<string[]>(document.complianceTags);
   const [customTags, setCustomTags] = useState<string[]>([]);
   const [customTagInput, setCustomTagInput] = useState('');
+  const allComplianceStandards = getAllComplianceLabels();
 
+  const handleStandardChange = (standard: string, checked: boolean) => {
+    setSelectedStandards(prev => 
+      checked ? [...prev, standard] : prev.filter(s => s !== standard)
+    );
+  };
+  
   useEffect(() => {
     if (summaryState?.error) {
       toast({ variant: 'destructive', title: 'Error', description: summaryState.error });
@@ -115,9 +119,13 @@ function DocumentDetailClient({ document }: { document: RequirementDocument }) {
           <CardContent>
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
-                {complianceStandards.map((standard) => (
+                {allComplianceStandards.map((standard) => (
                   <div key={standard} className="flex items-center space-x-2">
-                    <Checkbox id={standard} defaultChecked={document.complianceTags.includes(standard)} />
+                    <Checkbox 
+                        id={standard} 
+                        checked={selectedStandards.includes(standard)}
+                        onCheckedChange={(checked) => handleStandardChange(standard, !!checked)}
+                    />
                     <Label htmlFor={standard} className="text-sm font-normal">
                       {standard}
                     </Label>
@@ -197,6 +205,7 @@ function DocumentDetailClient({ document }: { document: RequirementDocument }) {
           <CardContent>
             <form action={testCaseFormAction}>
                 <input type="hidden" name="requirementText" value={document.parsedText} />
+                <input type="hidden" name="complianceTags" value={selectedStandards.join(',')} />
                 <SubmitButton text="Generate Test Cases" icon={Wand2} />
             </form>
             {testCaseState?.testCases && (

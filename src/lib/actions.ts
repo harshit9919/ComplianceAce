@@ -46,6 +46,12 @@ export async function generateSummaryAndSections(
 
 const testCaseSchema = z.object({
   requirementText: z.string(),
+  complianceTags: z.preprocess((val) => {
+    if (typeof val === 'string' && val) {
+      return val.split(',');
+    }
+    return [];
+  }, z.array(z.string())),
 });
 
 export async function generateTestCasesAction(
@@ -54,17 +60,20 @@ export async function generateTestCasesAction(
 ) {
   const validatedFields = testCaseSchema.safeParse({
     requirementText: formData.get('requirementText'),
+    complianceTags: formData.get('complianceTags'),
   });
 
   if (!validatedFields.success) {
+    console.error(validatedFields.error.flatten());
     return {
-      error: 'Invalid requirement text.',
+      error: 'Invalid input for test case generation.',
     };
   }
 
   try {
     const result = await generateTestCases({
       requirementText: validatedFields.data.requirementText,
+      complianceTags: validatedFields.data.complianceTags,
     });
     
     if (!result || !result.test_cases) {
@@ -88,7 +97,7 @@ export async function generateTestCasesAction(
       testCases: markdownTestCases,
     };
   } catch (error) {
-    console.error(error);
+    console.error('Error in generateTestCasesAction:', error);
     return {
       error: 'Failed to generate test cases. An unexpected error occurred.',
     };
