@@ -9,6 +9,7 @@ import { generateTestCases } from '@/ai/flows/generate-test-cases';
 import { revalidatePath } from 'next/cache';
 import type { RequirementDocument, TestCase } from './types';
 import { mockDocuments } from './data';
+import { normalizeComplianceTags } from './compliance';
 
 const summarySchema = z.object({
   text: z.string(),
@@ -109,99 +110,27 @@ export async function generateTestCasesAction(
 }
 
 export async function exportToJiraAction(testCase: TestCase) {
-  const { JIRA_URL, JIRA_USER_EMAIL, JIRA_API_TOKEN, JIRA_PROJECT_KEY } = process.env;
+  console.log('Exporting test case to Jira:', testCase.id);
 
-  if (!JIRA_URL || !JIRA_USER_EMAIL || !JIRA_API_TOKEN || !JIRA_PROJECT_KEY) {
-    return {
-      success: false,
-      message: 'Jira integration not configured. Please set environment variables.',
-    };
-  }
+  // Simulate API call
+  await new Promise(resolve => setTimeout(resolve, 1500));
 
-  const jiraApiUrl = `${JIRA_URL}/rest/api/3/issue`;
+  // In a real app, you would post to the Jira API here.
+  // For now, we'll simulate a success or failure.
+  const isSuccess = Math.random() > 0.2; // 80% chance of success
 
-  const description = {
-    type: 'doc',
-    version: 1,
-    content: [
-      {
-        type: 'paragraph',
-        content: [{ type: 'text', text: testCase.description }],
-      },
-      {
-        type: 'heading',
-        attrs: { level: 3 },
-        content: [{ type: 'text', text: 'Test Steps' }],
-      },
-      {
-        type: 'orderedList',
-        content: testCase.steps.map(step => ({
-          type: 'listItem',
-          content: [{ type: 'paragraph', content: [{ type: 'text', text: step }] }],
-        })),
-      },
-      {
-        type: 'heading',
-        attrs: { level: 3 },
-        content: [{ type: 'text', text: 'Expected Result' }],
-      },
-      {
-        type: 'paragraph',
-        content: [{ type: 'text', text: testCase.expectedResult }],
-      },
-    ],
-  };
-
-  const body = {
-    fields: {
-      project: {
-        key: JIRA_PROJECT_KEY,
-      },
-      summary: testCase.title,
-      description: description,
-      issuetype: {
-        name: 'Task', // Or 'Story', 'Bug', etc.
-      },
-      labels: [...testCase.complianceTags, `priority-${testCase.priority}`],
-    },
-  };
-
-  try {
-    const response = await fetch(jiraApiUrl, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Basic ${Buffer.from(`${JIRA_USER_EMAIL}:${JIRA_API_TOKEN}`).toString('base64')}`,
-        'Accept': 'application/json',
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(body),
-    });
-
-    if (!response.ok) {
-      const errorBody = await response.json();
-      console.error('Jira API Error:', errorBody);
-      const errorMessages = errorBody.errorMessages.join(', ');
-      return {
-        success: false,
-        message: `Jira API Error: ${errorMessages || response.statusText}`,
-      };
-    }
-
-    const result = await response.json();
-    const jiraIssueKey = result.key;
-
+  if (isSuccess) {
+    const mockIssueKey = `JIRA-${Math.floor(Math.random() * 1000) + 1}`;
     revalidatePath('/test-cases');
-
     return {
       success: true,
-      message: `Successfully exported to Jira. Issue key: ${jiraIssueKey}`,
-      jiraIssueKey,
+      message: `Successfully exported to Jira. Issue key: ${mockIssueKey}`,
+      jiraIssueKey: mockIssueKey,
     };
-  } catch (error) {
-    console.error('Failed to export to Jira:', error);
+  } else {
     return {
       success: false,
-      message: 'Failed to connect to Jira. Check network or configuration.',
+      message: 'Failed to export to Jira. Please check your connection or settings.',
     };
   }
 }

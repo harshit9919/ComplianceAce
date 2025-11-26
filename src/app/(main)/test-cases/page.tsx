@@ -258,7 +258,7 @@ function TestCaseRow({ testCase: initialTestCase, onUpdate }: { testCase: TestCa
                       <div className="flex items-center justify-end gap-2">
                           {testCase.jiraIssueKey ? (
                             <Button variant="outline" asChild>
-                              <a href={`${process.env.NEXT_PUBLIC_JIRA_URL}/browse/${testCase.jiraIssueKey}`} target="_blank" rel="noopener noreferrer">
+                              <a href={`#`} target="_blank" rel="noopener noreferrer">
                                 View in Jira: {testCase.jiraIssueKey}
                               </a>
                             </Button>
