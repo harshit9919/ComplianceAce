@@ -115,22 +115,22 @@ function TestCaseRow({ testCase: initialTestCase, onUpdate }: { testCase: TestCa
     <Collapsible asChild>
       <React.Fragment>
         <TableRow>
-          <TableCell>{testCase.id}</TableCell>
+          <TableCell className="w-[150px]">{testCase.id}</TableCell>
           <TableCell>
-              <div>{testCase.title}</div>
+              <div className="font-medium">{testCase.title}</div>
               <div className="text-xs text-muted-foreground">{shortDescription}</div>
           </TableCell>
-          <TableCell className="text-center">
+          <TableCell className="w-[120px] text-center">
               <Badge className={`border-transparent ${priorityColors[testCase.priority]}`}>
               {testCase.priority}
               </Badge>
           </TableCell>
-          <TableCell className="text-center">
+          <TableCell className="w-[150px] text-center">
               <Badge className={`border-transparent ${statusColors[testCase.status]}`}>
               {testCase.status}
               </Badge>
           </TableCell>
-          <TableCell className="text-right">
+          <TableCell className="w-[80px] text-right">
               <CollapsibleTrigger asChild>
                   <Button variant="ghost" size="icon" className="transition-transform data-[state=open]:rotate-180">
                       <ChevronDown className="h-4 w-4" />
@@ -259,7 +259,7 @@ export default function TestCasesPage() {
   const [allTestCases, setAllTestCases] = useState<TestCase[]>(mockTestCases);
   const [allDocuments, setAllDocuments] = useState<RequirementDocument[]>(mockDocuments);
   const [filterBy, setFilterBy] = useState<TestCaseStatus | 'All'>('All');
-  const [sortBy, setSortBy] = useState<'Default' | 'Priority'>('Default');
+  const [sortBy, setSortBy] = useState<'Default' | 'PriorityHighToLow' | 'PriorityLowToHigh'>('Default');
 
   useEffect(() => {
     try {
@@ -331,8 +331,10 @@ export default function TestCasesPage() {
         }
         
         // Sort
-        if (sortBy === 'Priority') {
+        if (sortBy === 'PriorityHighToLow') {
           docTestCases.sort((a, b) => priorityOrder[a.priority] - priorityOrder[b.priority]);
+        } else if (sortBy === 'PriorityLowToHigh') {
+          docTestCases.sort((a, b) => priorityOrder[b.priority] - priorityOrder[a.priority]);
         } else {
           docTestCases.sort((a, b) => a.id.localeCompare(b.id));
         }
@@ -365,7 +367,8 @@ export default function TestCasesPage() {
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="Default">Default</SelectItem>
-                                <SelectItem value="Priority">Priority: High to Low</SelectItem>
+                                <SelectItem value="PriorityHighToLow">Priority: High to Low</SelectItem>
+                                <SelectItem value="PriorityLowToHigh">Priority: Low to High</SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
