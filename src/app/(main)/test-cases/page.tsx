@@ -154,6 +154,7 @@ function TestCaseRow({ testCase: initialTestCase }: { testCase: TestCase }) {
 export default function TestCasesPage() {
   const [allTestCases, setAllTestCases] = useState<TestCase[]>(mockTestCases);
   const [allDocuments, setAllDocuments] = useState<RequirementDocument[]>(mockDocuments);
+  const [sortBy, setSortBy] = useState<'id' | 'status-asc' | 'status-desc'>('id');
 
   useEffect(() => {
     try {
@@ -162,7 +163,7 @@ export default function TestCasesPage() {
             const generatedTcs: TestCase[] = JSON.parse(storedTcsString);
             const combinedTcs = [...generatedTcs, ...mockTestCases];
             const uniqueTcs = Array.from(new Map(combinedTcs.map(tc => [tc.id, tc])).values());
-            setAllTestCases(uniqueTcs.sort((a, b) => a.id.localeCompare(b.id)));
+            setAllTestCases(uniqueTcs);
         }
     } catch (e) {
         console.error("Failed to load test cases from sessionStorage", e);
@@ -196,24 +197,51 @@ export default function TestCasesPage() {
       acc[docId].push(testCase);
       return acc;
     }, {} as Record<string, TestCase[]>);
+    
+    const statusOrder: Record<TestCaseStatus, number> = { 'Generated': 0, 'Under Review': 1, 'Approved': 2 };
 
     return allDocuments
       .map(doc => ({
         ...doc,
-        testCases: testCasesByDocId[doc.id] || [],
+        testCases: (testCasesByDocId[doc.id] || []).sort((a, b) => {
+            switch(sortBy) {
+                case 'status-asc':
+                    return statusOrder[a.status] - statusOrder[b.status];
+                case 'status-desc':
+                    return statusOrder[b.status] - statusOrder[a.status];
+                case 'id':
+                default:
+                    return a.id.localeCompare(b.id);
+            }
+        }),
       }))
       .filter(doc => doc.testCases.length > 0);
-  }, [allDocuments, allTestCases]);
+  }, [allDocuments, allTestCases, sortBy]);
 
 
   return (
     <div className="space-y-6">
         <Card>
-            <CardHeader>
-                <CardTitle className="font-headline">Test Cases by Project</CardTitle>
-                <CardDescription>
-                Manage and review all generated test cases, grouped by their source document. Click a row to expand.
-                </CardDescription>
+            <CardHeader className="flex-row items-center justify-between">
+                <div>
+                    <CardTitle className="font-headline">Test Cases by Project</CardTitle>
+                    <CardDescription>
+                    Manage and review all generated test cases, grouped by their source document.
+                    </CardDescription>
+                </div>
+                <div className="flex items-center gap-2">
+                    <Label htmlFor="sort-by">Sort by</Label>
+                    <Select value={sortBy} onValueChange={(value) => setSortBy(value as any)}>
+                        <SelectTrigger id="sort-by" className="w-[180px]">
+                            <SelectValue placeholder="Sort by" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="id">Test Case ID</SelectItem>
+                            <SelectItem value="status-asc">Status (A-Z)</SelectItem>
+                            <SelectItem value="status-desc">Status (Z-A)</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
             </CardHeader>
         </Card>
 
