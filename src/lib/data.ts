@@ -82,6 +82,8 @@ export const mockTestCases: TestCase[] = [
     title: 'Verify User Login with Valid Credentials',
     description: 'Ensures that a user with valid credentials can successfully log into the system.',
     status: 'Approved',
+    priority: 'High',
+    createdAt: new Date('2023-10-27T10:00:00Z'),
     steps: [
       'Navigate to the login page.',
       'Enter a valid username.',
@@ -89,7 +91,6 @@ export const mockTestCases: TestCase[] = [
       'Click the "Log In" button.',
     ],
     expectedResult: 'User is successfully logged in and redirected to the main dashboard.',
-    complianceTags: ['FDA 21 CFR Part 11'],
     jiraIssueKey: 'IRIS-451',
   },
   {
@@ -98,6 +99,8 @@ export const mockTestCases: TestCase[] = [
     title: 'Verify Image Capture Resolution',
     description: 'Checks if the captured image meets the minimum resolution requirement.',
     status: 'Under Review',
+    priority: 'Medium',
+    createdAt: new Date('2023-10-28T11:00:00Z'),
     steps: [
       'Log in as a clinician.',
       'Initiate a new patient scan.',
@@ -105,7 +108,6 @@ export const mockTestCases: TestCase[] = [
       'Inspect the properties of the saved image file.',
     ],
     expectedResult: 'The captured image resolution is 12 megapixels or greater.',
-    complianceTags: ['IEC 62304'],
   },
   {
     id: 'tc-201',
@@ -113,6 +115,8 @@ export const mockTestCases: TestCase[] = [
     title: 'Test Data Encryption in Transit',
     description: 'Verifies that all communication containing sensitive data is encrypted.',
     status: 'Generated',
+    priority: 'High',
+    createdAt: new Date('2023-11-16T15:00:00Z'),
     steps: [
       'Use a network protocol analyzer (e.g., Wireshark).',
       'Perform various actions on the patient portal (login, view records).',
@@ -120,7 +124,6 @@ export const mockTestCases: TestCase[] = [
       'Inspect the captured packets.',
     ],
     expectedResult: 'All traffic containing sensitive data between the client and server is encrypted using TLS 1.2 or higher.',
-    complianceTags: ['SOC 2', 'GDPR'],
   },
 ];
 

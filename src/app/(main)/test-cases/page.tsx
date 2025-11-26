@@ -21,7 +21,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { mockTestCases, mockDocuments } from "@/lib/data";
 import { FileText, ChevronDown, Pencil, Save, XCircle } from "lucide-react";
-import type { TestCase, TestCaseStatus, RequirementDocument } from "@/lib/types";
+import type { TestCase, TestCaseStatus, RequirementDocument, TestCasePriority } from "@/lib/types";
 import { useEffect, useState, useMemo } from "react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
@@ -35,11 +35,18 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { format } from "date-fns";
 
 const statusColors: Record<TestCaseStatus, string> = {
   Generated: "bg-blue-400/20 text-blue-400",
   "Under Review": "bg-yellow-400/20 text-yellow-400",
   Approved: "bg-green-400/20 text-green-400",
+};
+
+const priorityColors: Record<TestCasePriority, string> = {
+    Low: "bg-gray-400/20 text-gray-400",
+    Medium: "bg-orange-400/20 text-orange-400",
+    High: "bg-red-400/20 text-red-400",
 };
 
 const statusOrder: Record<TestCaseStatus, number> = {
@@ -78,6 +85,12 @@ function TestCaseRow({ testCase: initialTestCase, onUpdate }: { testCase: TestCa
     setTestCase(updatedTestCase);
     onUpdate(updatedTestCase);
   };
+  
+  const handlePriorityChange = (newPriority: TestCasePriority) => {
+    const updatedTestCase = { ...testCase, priority: newPriority };
+    setTestCase(updatedTestCase);
+    onUpdate(updatedTestCase);
+  };
 
   const handleSave = () => {
     const updatedTestCase: TestCase = {
@@ -109,22 +122,18 @@ function TestCaseRow({ testCase: initialTestCase, onUpdate }: { testCase: TestCa
             <div>{testCase.title}</div>
             <div className="text-xs text-muted-foreground">{shortDescription}</div>
           </TableCell>
+           <TableCell className="w-[15%] text-center">
+            <Badge className={`border-transparent ${priorityColors[testCase.priority]}`}>
+              {testCase.priority}
+            </Badge>
+          </TableCell>
           <TableCell className="w-[15%] text-center">
             <Badge className={`border-transparent ${statusColors[testCase.status]}`}>
               {testCase.status}
             </Badge>
           </TableCell>
-          <TableCell className="w-[20%]">
-             <div className="flex flex-col items-center justify-center gap-1">
-              {testCase.complianceTags.slice(0, 2).map((tag) => (
-                <Badge key={tag} variant="outline" className="w-fit">
-                  {tag}
-                </Badge>
-              ))}
-              {testCase.complianceTags.length > 2 && (
-                <Badge variant="outline">+{testCase.complianceTags.length - 2}</Badge>
-              )}
-            </div>
+          <TableCell className="w-[15%] text-center text-xs text-muted-foreground">
+            {format(testCase.createdAt, 'dd MMM yyyy')}
           </TableCell>
           <TableCell className="w-[10%] text-right">
             <CollapsibleTrigger asChild>
@@ -137,7 +146,7 @@ function TestCaseRow({ testCase: initialTestCase, onUpdate }: { testCase: TestCa
         </TableRow>
         <CollapsibleContent asChild>
           <tr>
-            <td colSpan={5}>
+            <td colSpan={6}>
               <div className="bg-muted/30 p-6 space-y-6">
                 
                 {isEditing ? (
@@ -189,24 +198,43 @@ function TestCaseRow({ testCase: initialTestCase, onUpdate }: { testCase: TestCa
                     </>
                   ) : (
                     <>
-                      <div>
-                          <Label htmlFor={`status-${testCase.id}`}>Status</Label>
-                          <Select value={testCase.status} onValueChange={handleStatusChange}>
-                              <SelectTrigger id={`status-${testCase.id}`}>
-                              <SelectValue placeholder="Set status" />
-                              </SelectTrigger>
-                              <SelectContent>
-                              {(['Generated', 'Under Review', 'Approved'] as TestCaseStatus[]).map(
-                                  (s) => (
-                                  <SelectItem key={s} value={s}>
-                                      {s}
-                                  </SelectItem>
-                                  )
-                              )}
-                              </SelectContent>
-                          </Select>
+                      <div className="flex gap-4">
+                         <div>
+                            <Label htmlFor={`priority-${testCase.id}`}>Priority</Label>
+                            <Select value={testCase.priority} onValueChange={handlePriorityChange}>
+                                <SelectTrigger id={`priority-${testCase.id}`} className="w-[120px]">
+                                <SelectValue placeholder="Set priority" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                {(['High', 'Medium', 'Low'] as TestCasePriority[]).map(
+                                    (p) => (
+                                    <SelectItem key={p} value={p}>
+                                        {p}
+                                    </SelectItem>
+                                    )
+                                )}
+                                </SelectContent>
+                            </Select>
+                          </div>
+                          <div>
+                              <Label htmlFor={`status-${testCase.id}`}>Status</Label>
+                              <Select value={testCase.status} onValueChange={handleStatusChange}>
+                                  <SelectTrigger id={`status-${testCase.id}`} className="w-[150px]">
+                                  <SelectValue placeholder="Set status" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                  {(['Generated', 'Under Review', 'Approved'] as TestCaseStatus[]).map(
+                                      (s) => (
+                                      <SelectItem key={s} value={s}>
+                                          {s}
+                                      </SelectItem>
+                                      )
+                                  )}
+                                  </SelectContent>
+                              </Select>
+                          </div>
                       </div>
-                      <div className="flex justify-end gap-2">
+                      <div className="flex justify-end gap-2 md:col-span-2">
                         <Button variant="outline" onClick={() => setIsEditing(true)}>
                             <Pencil className="mr-2 h-4 w-4" /> Edit
                         </Button>
@@ -236,7 +264,10 @@ export default function TestCasesPage() {
     try {
         const storedTcsString = sessionStorage.getItem('generatedTestCases');
         if (storedTcsString) {
-            const generatedTcs: TestCase[] = JSON.parse(storedTcsString);
+            const generatedTcs: TestCase[] = JSON.parse(storedTcsString).map((tc: any) => ({
+                ...tc,
+                createdAt: new Date(tc.createdAt)
+            }));
             const combinedTcs = [...generatedTcs, ...mockTestCases];
             const uniqueTcs = Array.from(new Map(combinedTcs.map(tc => [tc.id, tc])).values());
             setAllTestCases(uniqueTcs);
@@ -350,8 +381,9 @@ export default function TestCasesPage() {
                         <TableRow>
                           <TableHead className="w-[15%]">Test Case ID</TableHead>
                           <TableHead className="w-[40%]">Test Case</TableHead>
+                          <TableHead className="w-[15%] text-center">Priority</TableHead>
                           <TableHead className="w-[15%] text-center">Status</TableHead>
-                          <TableHead className="w-[20%] text-center">Compliance</TableHead>
+                          <TableHead className="w-[15%] text-center">Date Created</TableHead>
                           <TableHead className="w-[10%] text-right">Actions</TableHead>
                         </TableRow>
                     </TableHeader>

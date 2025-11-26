@@ -89,9 +89,10 @@ export async function generateTestCasesAction(
       title: tc.title,
       description: tc.description,
       status: 'Generated',
+      priority: 'Medium', // Default priority
+      createdAt: new Date(), // Set creation date
       steps: tc.test_steps,
       expectedResult: tc.expected_results,
-      complianceTags: tc.compliance_tags,
     }));
 
     return {

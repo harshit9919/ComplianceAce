@@ -19,6 +19,7 @@ export type RequirementDocument = {
 };
 
 export type TestCaseStatus = 'Generated' | 'Under Review' | 'Approved';
+export type TestCasePriority = 'High' | 'Medium' | 'Low';
 
 export type TestCase = {
   id: string;
@@ -26,9 +27,10 @@ export type TestCase = {
   title: string;
   description: string;
   status: TestCaseStatus;
+  priority: TestCasePriority;
+  createdAt: Date;
   steps: string[];
   expectedResult: string;
-  complianceTags: string[];
   jiraIssueKey?: string;
 };
 
