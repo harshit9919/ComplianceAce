@@ -198,7 +198,12 @@ export default function TestCasesPage() {
       return acc;
     }, {} as Record<string, TestCase[]>);
     
-    const statusOrder: Record<TestCaseStatus, number> = { 'Generated': 0, 'Under Review': 1, 'Approved': 2 };
+    // Define the logical order of statuses
+    const statusOrder: Record<TestCaseStatus, number> = { 
+      'Generated': 0, 
+      'Under Review': 1, 
+      'Approved': 2 
+    };
 
     return allDocuments
       .map(doc => ({
@@ -211,6 +216,7 @@ export default function TestCasesPage() {
                     return statusOrder[b.status] - statusOrder[a.status];
                 case 'id':
                 default:
+                    // Fallback to localeCompare for consistent string sorting
                     return a.id.localeCompare(b.id);
             }
         }),
@@ -237,8 +243,8 @@ export default function TestCasesPage() {
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="id">Test Case ID</SelectItem>
-                            <SelectItem value="status-asc">Status (A-Z)</SelectItem>
-                            <SelectItem value="status-desc">Status (Z-A)</SelectItem>
+                            <SelectItem value="status-asc">Status (Asc)</SelectItem>
+                            <SelectItem value="status-desc">Status (Desc)</SelectItem>
                         </SelectContent>
                     </Select>
                 </div>
