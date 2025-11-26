@@ -117,17 +117,25 @@ function TestCaseRow({ testCase: initialTestCase, onUpdate }: { testCase: TestCa
     setIsExporting(true);
     const result = await exportToJiraAction(testCase);
     setIsExporting(false);
-
-    toast({
-      title: result.success ? "Export Successful" : "Export Failed",
-      description: result.message,
-      variant: result.success ? "default" : "destructive",
-    });
-
-    if (result.success && result.jiraIssueKey) {
-      const updatedTestCase = { ...testCase, jiraIssueKey: result.jiraIssueKey };
-      setTestCase(updatedTestCase);
-      onUpdate(updatedTestCase);
+  
+    if (result) {
+      toast({
+        title: result.success ? 'Export Successful' : 'Export Failed',
+        description: result.message,
+        variant: result.success ? 'default' : 'destructive',
+      });
+  
+      if (result.success && result.jiraIssueKey) {
+        const updatedTestCase = { ...testCase, jiraIssueKey: result.jiraIssueKey };
+        setTestCase(updatedTestCase);
+        onUpdate(updatedTestCase);
+      }
+    } else {
+      toast({
+        title: 'Export Failed',
+        description: 'An unknown error occurred during the export.',
+        variant: 'destructive',
+      });
     }
   };
   
@@ -136,7 +144,7 @@ function TestCaseRow({ testCase: initialTestCase, onUpdate }: { testCase: TestCa
 
   return (
     <Collapsible asChild>
-      <React.Fragment>
+      <tbody className="border-b">
         <TableRow>
           <TableCell className="w-[150px] font-mono text-sm">{testCase.id}</TableCell>
           <TableCell>
@@ -297,7 +305,7 @@ function TestCaseRow({ testCase: initialTestCase, onUpdate }: { testCase: TestCa
               </td>
           </tr>
         </CollapsibleContent>
-    </React.Fragment>
+      </tbody>
     </Collapsible>
   );
 }
@@ -459,20 +467,18 @@ export default function TestCasesPage() {
                 </CardHeader>
                 <CardContent>
                     <Table>
-                    <TableHeader>
-                        <TableRow>
-                          <TableHead className="w-[150px]">Test Case ID</TableHead>
-                          <TableHead>Test Case</TableHead>
-                          <TableHead className="w-[120px] text-center">Priority</TableHead>
-                          <TableHead className="w-[150px] text-center">Status</TableHead>
-                          <TableHead className="w-[80px] text-right">Actions</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {doc.testCases.map((testCase) => (
-                           <TestCaseRow key={testCase.id} testCase={testCase} onUpdate={handleTestCaseUpdate} />
-                        ))}
-                    </TableBody>
+                      <TableHeader>
+                          <TableRow>
+                            <TableHead className="w-[150px]">Test Case ID</TableHead>
+                            <TableHead>Test Case</TableHead>
+                            <TableHead className="w-[120px] text-center">Priority</TableHead>
+                            <TableHead className="w-[150px] text-center">Status</TableHead>
+                            <TableHead className="w-[80px] text-right">Actions</TableHead>
+                          </TableRow>
+                      </TableHeader>
+                      {doc.testCases.map((testCase) => (
+                          <TestCaseRow key={testCase.id} testCase={testCase} onUpdate={handleTestCaseUpdate} />
+                      ))}
                     </Table>
                 </CardContent>
             </Card>
