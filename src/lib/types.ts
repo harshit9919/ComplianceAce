@@ -1,3 +1,4 @@
+
 export type UserRole = 'admin' | 'sme' | 'qa' | 'viewer';
 
 export type User = {
@@ -23,9 +24,12 @@ export type TestCase = {
   id: string;
   documentId: string;
   title: string;
+  description: string;
   status: TestCaseStatus;
   steps: string[];
   expectedResult: string;
   complianceTags: string[];
   jiraIssueKey?: string;
 };
+
+    

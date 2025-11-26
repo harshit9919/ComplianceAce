@@ -1,3 +1,4 @@
+
 import type { RequirementDocument, TestCase } from './types';
 
 export const mockDocuments: RequirementDocument[] = [
@@ -79,6 +80,7 @@ export const mockTestCases: TestCase[] = [
     id: 'tc-101',
     documentId: 'doc-1',
     title: 'Verify User Login with Valid Credentials',
+    description: 'Ensures that a user with valid credentials can successfully log into the system.',
     status: 'Approved',
     steps: [
       'Navigate to the login page.',
@@ -94,6 +96,7 @@ export const mockTestCases: TestCase[] = [
     id: 'tc-102',
     documentId: 'doc-1',
     title: 'Verify Image Capture Resolution',
+    description: 'Checks if the captured image meets the minimum resolution requirement.',
     status: 'Under Review',
     steps: [
       'Log in as a clinician.',
@@ -108,6 +111,7 @@ export const mockTestCases: TestCase[] = [
     id: 'tc-201',
     documentId: 'doc-2',
     title: 'Test Data Encryption in Transit',
+    description: 'Verifies that all communication containing sensitive data is encrypted.',
     status: 'Generated',
     steps: [
       'Use a network protocol analyzer (e.g., Wireshark).',
@@ -119,3 +123,5 @@ export const mockTestCases: TestCase[] = [
     complianceTags: ['SOC 2', 'GDPR'],
   },
 ];
+
+    

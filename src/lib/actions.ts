@@ -87,6 +87,7 @@ export async function generateTestCasesAction(
       id: tc.test_case_id,
       documentId: validatedFields.data.documentId,
       title: tc.title,
+      description: tc.description,
       status: 'Generated',
       steps: tc.test_steps,
       expectedResult: tc.expected_results,
@@ -174,3 +175,5 @@ export async function uploadDocumentAction(formData: FormData) {
     // Return the full document object so the client can navigate
     return { success: true, document: newDocument };
 }
+
+    

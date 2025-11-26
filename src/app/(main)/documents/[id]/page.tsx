@@ -9,6 +9,16 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -20,7 +30,7 @@ import {
   generateSummaryAndSections,
   generateTestCasesAction,
 } from '@/lib/actions';
-import { useActionState, useEffect, useState, use, Suspense } from 'react';
+import { useActionState, useEffect, useState, use, Suspense, useRef } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Loader2, Wand2, FileText, Bot } from 'lucide-react';
 import {
@@ -34,10 +44,10 @@ import { mockDocuments } from '@/lib/data';
 import { notFound, useSearchParams, useParams } from 'next/navigation';
 import { getAllComplianceLabels } from '@/lib/compliance';
 
-function SubmitButton({ text, icon: Icon }: { text: string, icon: React.ElementType }) {
+function SubmitButton({ text, icon: Icon, ...props }: { text: string, icon: React.ElementType, [key: string]: any }) {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" disabled={pending}>
+    <Button type="submit" disabled={pending} {...props}>
       {pending ? (
         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
       ) : (
@@ -57,6 +67,9 @@ function DocumentDetailClient({ document }: { document: RequirementDocument }) {
   const [customTags, setCustomTags] = useState<string[]>([]);
   const [customTagInput, setCustomTagInput] = useState('');
   const allComplianceStandards = getAllComplianceLabels();
+
+  const [isAlertOpen, setIsAlertOpen] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
 
   const handleStandardChange = (standard: string, checked: boolean) => {
     setSelectedStandards(prev => 
@@ -78,15 +91,21 @@ function DocumentDetailClient({ document }: { document: RequirementDocument }) {
       try {
         const storedTcsString = sessionStorage.getItem('generatedTestCases');
         const storedTcs: TestCase[] = storedTcsString ? JSON.parse(storedTcsString) : [];
-        const newTcs = [...testCaseState.testCases, ...storedTcs];
-        // Avoid duplicates
+        
+        // Filter out old test cases for the current document
+        const otherDocumentTcs = storedTcs.filter(tc => tc.documentId !== document.id);
+        
+        // Add the new test cases
+        const newTcs = [...otherDocumentTcs, ...testCaseState.testCases];
+
+        // Avoid duplicates (just in case)
         const uniqueTcs = Array.from(new Map(newTcs.map(tc => [tc.id, tc])).values());
         sessionStorage.setItem('generatedTestCases', JSON.stringify(uniqueTcs));
       } catch (e) {
         console.error("Failed to save test cases to sessionStorage", e);
       }
     }
-  }, [summaryState, testCaseState, toast]);
+  }, [summaryState, testCaseState, toast, document.id]);
 
   const handleCustomTagKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' && customTagInput.trim()) {
@@ -98,11 +117,30 @@ function DocumentDetailClient({ document }: { document: RequirementDocument }) {
     }
   };
 
+  const handleGenerateClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    try {
+      const storedTcsString = sessionStorage.getItem('generatedTestCases');
+      if (storedTcsString) {
+        const storedTcs: TestCase[] = JSON.parse(storedTcsString);
+        const existingTcs = storedTcs.some(tc => tc.documentId === document.id);
+        if (existingTcs) {
+          setIsAlertOpen(true);
+          return;
+        }
+      }
+    } catch (error) {
+      console.error("Error checking sessionStorage", error);
+    }
+    // If no existing test cases, submit form directly
+    formRef.current?.requestSubmit();
+  };
+
   const testCasesAsMarkdown = testCaseState?.testCases
     ?.map(
       (tc: TestCase) =>
         `### ${tc.id}: ${tc.title}\n\n**Description:** ${
-          tc.steps.join('\n')
+          tc.description
         }\n\n**Steps:**\n${tc.steps
           .map((step, i) => `${i + 1}. ${step}`)
           .join('\n')}\n\n**Expected Results:** ${
@@ -232,12 +270,30 @@ function DocumentDetailClient({ document }: { document: RequirementDocument }) {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form action={testCaseFormAction}>
+            <form action={testCaseFormAction} ref={formRef}>
                 <input type="hidden" name="requirementText" value={document.parsedText} />
                 <input type="hidden" name="complianceTags" value={selectedStandards.join(',')} />
                 <input type="hidden" name="documentId" value={document.id} />
-                <SubmitButton text="Generate Test Cases" icon={Wand2} />
+                <SubmitButton text="Generate Test Cases" icon={Wand2} onClick={handleGenerateClick} />
             </form>
+
+            <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Replace Existing Test Cases?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This document already has generated test cases. Generating new ones will replace the existing ones. Do you want to continue?
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={() => formRef.current?.requestSubmit()}>
+                    Replace
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+
             {testCasesAsMarkdown && (
                 <div className="mt-4">
                     <Label>Generated Test Cases (Markdown)</Label>
@@ -315,3 +371,5 @@ export default function DocumentDetailPageWrapper() {
     </Suspense>
   )
 }
+
+    

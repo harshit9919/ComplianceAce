@@ -49,9 +49,19 @@ function TestCaseRow({ testCase: initialTestCase }: { testCase: TestCase }) {
     setTestCase(updatedTestCase);
 
     // In a real app, you would also update sessionStorage and your database here
+    try {
+      const storedTcsString = sessionStorage.getItem('generatedTestCases');
+      if (storedTcsString) {
+        const storedTcs: TestCase[] = JSON.parse(storedTcsString);
+        const updatedTcs = storedTcs.map(tc => tc.id === updatedTestCase.id ? updatedTestCase : tc);
+        sessionStorage.setItem('generatedTestCases', JSON.stringify(updatedTcs));
+      }
+    } catch (e) {
+      console.error("Failed to update test case in sessionStorage", e);
+    }
   };
   
-  const shortDescription = (testCase.steps[0] || 'No steps defined').substring(0, 70) + '...';
+  const shortDescription = (testCase.description || 'No description').substring(0, 70) + '...';
 
 
   return (
