@@ -14,14 +14,16 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Cog, LogOut, User as UserIcon } from "lucide-react";
+import { Cog, LogIn, LogOut, User as UserIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 export function UserNav() {
     const [user, setUser] = useState<{ email: string } | null>(null);
+    const [isLoading, setIsLoading] = useState(true);
     const router = useRouter();
 
     useEffect(() => {
+        setIsLoading(true);
         try {
             const userString = sessionStorage.getItem('currentUser');
             if (userString) {
@@ -29,6 +31,8 @@ export function UserNav() {
             }
         } catch (e) {
             console.error("Failed to parse user from sessionStorage", e);
+        } finally {
+            setIsLoading(false);
         }
     }, []);
 
@@ -41,6 +45,21 @@ export function UserNav() {
     const getInitials = (email: string | undefined) => {
         if (!email) return 'A';
         return email.charAt(0).toUpperCase();
+    }
+    
+    if (isLoading) {
+        return <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full"></Button>
+    }
+
+    if (!user) {
+        return (
+            <Button asChild>
+                <Link href="/login">
+                    <LogIn className="mr-2 h-4 w-4" />
+                    Log In
+                </Link>
+            </Button>
+        )
     }
 
     return (
@@ -55,9 +74,9 @@ export function UserNav() {
             <DropdownMenuContent className="w-56" align="end" forceMount>
                 <DropdownMenuLabel className="font-normal">
                     <div className="flex flex-col space-y-1">
-                        <p className="text-sm font-medium leading-none">{user ? 'User' : 'Admin'}</p>
+                        <p className="text-sm font-medium leading-none">User</p>
                         <p className="text-xs leading-none text-muted-foreground">
-                            {user?.email || 'Not logged in'}
+                            {user.email}
                         </p>
                     </div>
                 </DropdownMenuLabel>
