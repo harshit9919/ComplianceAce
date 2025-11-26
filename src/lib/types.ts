@@ -31,6 +31,5 @@ export type TestCase = {
   steps: string[];
   expectedResult: string;
   jiraIssueKey?: string;
+  complianceTags: string[];
 };
-
-    

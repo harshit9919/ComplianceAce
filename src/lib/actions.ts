@@ -92,6 +92,7 @@ export async function generateTestCasesAction(
       priority: 'Medium', // Default priority
       steps: tc.test_steps,
       expectedResult: tc.expected_results,
+      complianceTags: tc.compliance_tags || [],
     }));
 
     return {
@@ -175,5 +176,3 @@ export async function uploadDocumentAction(formData: FormData) {
     // Return the full document object so the client can navigate
     return { success: true, document: newDocument };
 }
-
-    

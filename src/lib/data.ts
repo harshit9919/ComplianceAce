@@ -91,6 +91,7 @@ export const mockTestCases: TestCase[] = [
     ],
     expectedResult: 'User is successfully logged in and redirected to the main dashboard.',
     jiraIssueKey: 'IRIS-451',
+    complianceTags: ['FDA 21 CFR Part 11'],
   },
   {
     id: 'tc-102',
@@ -106,6 +107,22 @@ export const mockTestCases: TestCase[] = [
       'Inspect the properties of the saved image file.',
     ],
     expectedResult: 'The captured image resolution is 12 megapixels or greater.',
+    complianceTags: ['IEC 62304'],
+  },
+    {
+    id: 'tc-103',
+    documentId: 'doc-1',
+    title: 'Test Measurement Tool Accuracy',
+    description: 'Verifies the accuracy of the retinal layer thickness measurement tool.',
+    status: 'Generated',
+    priority: 'High',
+    steps: [
+      'Load a calibration image with known dimensions.',
+      'Use the measurement tool to measure a known distance.',
+      'Record the measurement.',
+    ],
+    expectedResult: 'The measured distance is within +/- 0.5% of the known distance.',
+    complianceTags: ['ISO 13485', 'IEC 62304'],
   },
   {
     id: 'tc-201',
@@ -121,7 +138,36 @@ export const mockTestCases: TestCase[] = [
       'Inspect the captured packets.',
     ],
     expectedResult: 'All traffic containing sensitive data between the client and server is encrypted using TLS 1.2 or higher.',
+    complianceTags: ['GDPR', 'SOC 2'],
+  },
+  {
+    id: 'tc-202',
+    documentId: 'doc-2',
+    title: 'Verify Role-Based Access Control for Clinicians',
+    description: 'Ensures that a clinician can only access data they are authorized to see.',
+    status: 'Approved',
+    priority: 'High',
+    steps: [
+      'Log in as a clinician.',
+      'Attempt to access the administrative dashboard.',
+      'Attempt to view patient records not assigned to the clinician.',
+    ],
+    expectedResult: 'Access to the administrative dashboard is denied. Access to unauthorized patient records is denied.',
+    complianceTags: ['SOC 2'],
+  },
+  {
+    id: 'tc-301',
+    documentId: 'doc-3',
+    title: 'Manual Sync Button Test',
+    description: 'This test case has no compliance tags to test the UI.',
+    status: 'Generated',
+    priority: 'Low',
+    steps: [
+      'Open the app.',
+      'Go to settings.',
+      'Press the "Sync Now" button.',
+    ],
+    expectedResult: 'A sync process is initiated.',
+    complianceTags: [],
   },
 ];
-
-    
