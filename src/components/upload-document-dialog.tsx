@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -13,10 +14,10 @@ import {
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
-import { UploadCloud } from "lucide-react";
 import React, { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
+import { uploadDocumentAction } from "@/lib/actions";
 
 export function UploadDocumentDialog({ children }: { children: React.ReactNode }) {
     const [open, setOpen] = useState(false);
@@ -26,21 +27,37 @@ export function UploadDocumentDialog({ children }: { children: React.ReactNode }
 
     const handleUpload = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        setIsUploading(true);
-        // Mock upload logic
-        await new Promise(resolve => setTimeout(resolve, 1500));
+        const formData = new FormData(event.currentTarget);
+        const file = formData.get('file') as File;
+
+        if (!file || file.size === 0) {
+            toast({
+                variant: 'destructive',
+                title: 'No file selected',
+                description: 'Please select a document to upload.',
+            });
+            return;
+        }
         
-        toast({
-            title: "Upload Successful",
-            description: "Your document has been uploaded and is being processed.",
-        });
+        setIsUploading(true);
+
+        const result = await uploadDocumentAction(formData);
+
+        if (result.success) {
+            toast({
+                title: "Upload Successful",
+                description: "Your document has been added and is being processed.",
+            });
+            setOpen(false);
+        } else {
+            toast({
+                variant: 'destructive',
+                title: "Upload Failed",
+                description: result.message,
+            });
+        }
         
         setIsUploading(false);
-        setOpen(false);
-        
-        // In a real app, you might get a new document ID and redirect.
-        // For now, we just refresh the documents page.
-        router.refresh();
     };
 
   return (
@@ -58,7 +75,7 @@ export function UploadDocumentDialog({ children }: { children: React.ReactNode }
             <div className="grid w-full items-center gap-4 py-4">
             <div className="flex flex-col space-y-1.5">
                 <Label htmlFor="file">Document File</Label>
-                <Input id="file" type="file" required />
+                <Input id="file" name="file" type="file" required />
             </div>
             </div>
             <DialogFooter>

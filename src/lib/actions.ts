@@ -1,3 +1,4 @@
+
 'use server';
 
 import { z } from 'zod';
@@ -5,6 +6,7 @@ import { summarizeDocument } from '@/ai/flows/summarize-document';
 import { extractSections } from '@/ai/flows/extract-sections';
 import { generateTestCases } from '@/ai/flows/generate-test-cases';
 import { revalidatePath } from 'next/cache';
+import { mockDocuments } from './data';
 
 const summarySchema = z.object({
   text: z.string(),
@@ -106,4 +108,46 @@ export async function exportToJiraAction(testCaseId: string) {
       message: 'Failed to export to Jira. Please check your settings.',
     };
   }
+}
+
+
+const uploadSchema = z.object({
+    file: z.instanceof(File),
+});
+
+export async function uploadDocumentAction(formData: FormData) {
+    const validatedFields = uploadSchema.safeParse({
+        file: formData.get('file'),
+    });
+
+    if (!validatedFields.success) {
+        return {
+            success: false,
+            message: 'Invalid file.',
+        };
+    }
+
+    const { file } = validatedFields.data;
+    
+    // Simulate processing
+    await new Promise(resolve => setTimeout(resolve, 1000));
+
+    // Mock parsing and summary
+    const parsedText = await file.text();
+    const summary = parsedText.slice(0, 100) + '...';
+
+    const newDocument = {
+        id: `doc-${Date.now()}`,
+        title: file.name,
+        createdAt: new Date(),
+        summary: summary,
+        parsedText: parsedText,
+        complianceTags: ['ISO 9001', 'SOC 2'], // Mock tags
+    };
+
+    // Add to the mock data array
+    mockDocuments.unshift(newDocument);
+
+    revalidatePath('/documents');
+    return { success: true };
 }
