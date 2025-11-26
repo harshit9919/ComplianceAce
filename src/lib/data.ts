@@ -54,7 +54,7 @@ This document details the security measures that must be implemented for the web
   {
     id: 'doc-3',
     title: 'Mobile_App_Sync_Protocol.txt',
-    createdAt: new Date(),
+    createdAt: new Date('2023-12-01T09:00:00Z'),
     summary: 'Defines the data synchronization protocol between the mobile application and the backend server for offline access.',
     parsedText: `
 # Mobile App Synchronization Protocol v1.0
