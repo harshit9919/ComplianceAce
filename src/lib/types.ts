@@ -28,7 +28,6 @@ export type TestCase = {
   description: string;
   status: TestCaseStatus;
   priority: TestCasePriority;
-  createdAt: Date;
   steps: string[];
   expectedResult: string;
   jiraIssueKey?: string;

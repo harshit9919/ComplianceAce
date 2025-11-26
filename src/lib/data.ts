@@ -83,7 +83,6 @@ export const mockTestCases: TestCase[] = [
     description: 'Ensures that a user with valid credentials can successfully log into the system.',
     status: 'Approved',
     priority: 'High',
-    createdAt: new Date('2023-10-27T10:00:00Z'),
     steps: [
       'Navigate to the login page.',
       'Enter a valid username.',
@@ -100,7 +99,6 @@ export const mockTestCases: TestCase[] = [
     description: 'Checks if the captured image meets the minimum resolution requirement.',
     status: 'Under Review',
     priority: 'Medium',
-    createdAt: new Date('2023-10-28T11:00:00Z'),
     steps: [
       'Log in as a clinician.',
       'Initiate a new patient scan.',
@@ -116,7 +114,6 @@ export const mockTestCases: TestCase[] = [
     description: 'Verifies that all communication containing sensitive data is encrypted.',
     status: 'Generated',
     priority: 'High',
-    createdAt: new Date('2023-11-16T15:00:00Z'),
     steps: [
       'Use a network protocol analyzer (e.g., Wireshark).',
       'Perform various actions on the patient portal (login, view records).',

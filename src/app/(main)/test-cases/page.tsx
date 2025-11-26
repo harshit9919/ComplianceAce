@@ -35,7 +35,6 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { format } from "date-fns";
 
 const statusColors: Record<TestCaseStatus, string> = {
   Generated: "bg-blue-400/20 text-blue-400",
@@ -114,10 +113,10 @@ function TestCaseRow({ testCase: initialTestCase, onUpdate }: { testCase: TestCa
 
   return (
     <Collapsible key={testCase.id} asChild>
-      <>
+      <React.Fragment>
         <TableRow>
         <TableCell className="w-[15%] text-sm font-mono">{testCase.id}</TableCell>
-        <TableCell className="w-[40%] font-medium">
+        <TableCell className="w-[50%] font-medium">
             <div>{testCase.title}</div>
             <div className="text-xs text-muted-foreground">{shortDescription}</div>
         </TableCell>
@@ -131,10 +130,7 @@ function TestCaseRow({ testCase: initialTestCase, onUpdate }: { testCase: TestCa
             {testCase.status}
             </Badge>
         </TableCell>
-        <TableCell className="w-[15%] text-center text-xs text-muted-foreground">
-            {format(testCase.createdAt, 'dd MMM yyyy')}
-        </TableCell>
-        <TableCell className="w-[10%] text-right">
+        <TableCell className="w-[5%] text-right">
             <CollapsibleTrigger asChild>
                 <Button variant="ghost" size="icon" className="transition-transform data-[state=open]:rotate-180">
                     <ChevronDown className="h-4 w-4" />
@@ -253,7 +249,7 @@ function TestCaseRow({ testCase: initialTestCase, onUpdate }: { testCase: TestCa
             </td>
         </tr>
         </CollapsibleContent>
-      </>
+      </React.Fragment>
     </Collapsible>
   );
 }
@@ -268,10 +264,7 @@ export default function TestCasesPage() {
     try {
         const storedTcsString = sessionStorage.getItem('generatedTestCases');
         if (storedTcsString) {
-            const generatedTcs: TestCase[] = JSON.parse(storedTcsString).map((tc: any) => ({
-                ...tc,
-                createdAt: new Date(tc.createdAt)
-            }));
+            const generatedTcs: TestCase[] = JSON.parse(storedTcsString);
             const combinedTcs = [...generatedTcs, ...mockTestCases];
             const uniqueTcs = Array.from(new Map(combinedTcs.map(tc => [tc.id, tc])).values());
             setAllTestCases(uniqueTcs);
@@ -386,11 +379,10 @@ export default function TestCasesPage() {
                     <TableHeader>
                         <TableRow>
                           <TableHead className="w-[15%]">Test Case ID</TableHead>
-                          <TableHead className="w-[40%]">Test Case</TableHead>
+                          <TableHead className="w-[50%]">Test Case</TableHead>
                           <TableHead className="w-[15%] text-center">Priority</TableHead>
                           <TableHead className="w-[15%] text-center">Status</TableHead>
-                          <TableHead className="w-[15%] text-center">Date Created</TableHead>
-                          <TableHead className="w-[10%] text-right">Actions</TableHead>
+                          <TableHead className="w-[5%] text-right">Actions</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
