@@ -47,11 +47,11 @@ export function UploadDocumentDialog({ children }: { children: React.ReactNode }
         if (result.success && result.newDocumentId) {
             toast({
                 title: "Upload Successful",
-                description: "Your document has been added to the list.",
+                description: "Your document has been added.",
             });
             setOpen(false);
-            router.push(`/documents`); // Navigate to the documents list
-            router.refresh(); // Ensure the page gets the latest data
+            router.push(`/documents/${result.newDocumentId}`);
+            router.refresh();
         } else {
             toast({
                 variant: 'destructive',
