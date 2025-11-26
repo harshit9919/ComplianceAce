@@ -165,7 +165,7 @@ function TestCaseRow({ testCase: initialTestCase, onUpdate }: { testCase: TestCa
         <CollapsibleContent asChild>
           <tr>
               <td colSpan={5}>
-              <div className="p-6 space-y-4">
+              <div className="p-6 space-y-6">
                   
                   {isEditing ? (
                   <div className="space-y-4">
@@ -209,7 +209,7 @@ function TestCaseRow({ testCase: initialTestCase, onUpdate }: { testCase: TestCa
                   </div>
                   )}
 
-                  <Separator className="my-6" />
+                  <Separator />
                   
                   <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                   {isEditing ? (
