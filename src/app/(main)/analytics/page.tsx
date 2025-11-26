@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, ResponsiveContainer } from 'recharts';
@@ -69,7 +70,7 @@ export default function AnalyticsPage() {
     const data: ChartData[] = Object.entries(statusCounts).map(([status, count]) => ({
       status,
       count,
-      fill: `var(--color-${status.replace(' ', '')})`,
+      fill: `var(--color-${status.replace(/\s+/g, '')})`,
     }));
 
     setChartData(data);
@@ -101,9 +102,11 @@ export default function AnalyticsPage() {
                 content={<ChartTooltipContent indicator="dot" />}
               />
               <Bar dataKey="count" radius={4}>
-                {chartData.map((entry) => (
-                  <rect key={entry.status} fill={entry.fill} />
-                ))}
+                 {chartData.map((entry) => {
+                    const chartColorKey = entry.status.replace(/\s+/g, '') as keyof typeof chartConfig;
+                    const color = chartConfig[chartColorKey]?.color || 'hsl(var(--chart-1))';
+                    return <rect key={entry.status} fill={color} />;
+                  })}
               </Bar>
             </BarChart>
           </ResponsiveContainer>
