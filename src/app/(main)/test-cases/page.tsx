@@ -68,7 +68,8 @@ function TestCaseRow({ testCase: initialTestCase }: { testCase: TestCase }) {
     <Collapsible asChild open={isOpen} onOpenChange={setIsOpen}>
       <>
         <TableRow>
-          <TableCell className="w-[50%] font-medium">
+          <TableCell className="w-[15%] text-sm font-mono">{testCase.id}</TableCell>
+          <TableCell className="w-[40%] font-medium">
             <div>{testCase.title}</div>
             <div className="text-xs text-muted-foreground">{shortDescription}</div>
           </TableCell>
@@ -77,7 +78,7 @@ function TestCaseRow({ testCase: initialTestCase }: { testCase: TestCase }) {
               {testCase.status}
             </Badge>
           </TableCell>
-          <TableCell className="w-[25%]">
+          <TableCell className="w-[20%]">
              <div className="flex flex-col items-center justify-center gap-1">
               {testCase.complianceTags.slice(0, 2).map((tag) => (
                 <Badge key={tag} variant="outline" className="w-fit">
@@ -100,7 +101,7 @@ function TestCaseRow({ testCase: initialTestCase }: { testCase: TestCase }) {
         </TableRow>
         <CollapsibleContent asChild>
           <tr>
-            <td colSpan={4}>
+            <td colSpan={5}>
               <div className="bg-muted/30 p-6">
                 <div className="grid gap-6">
                     <div>
@@ -231,9 +232,10 @@ export default function TestCasesPage() {
                     <Table>
                     <TableHeader>
                         <TableRow>
-                          <TableHead className="w-[50%]">Test Case</TableHead>
+                          <TableHead className="w-[15%]">Test Case ID</TableHead>
+                          <TableHead className="w-[40%]">Test Case</TableHead>
                           <TableHead className="w-[15%] text-center">Status</TableHead>
-                          <TableHead className="w-[25%] text-center">Compliance</TableHead>
+                          <TableHead className="w-[20%] text-center">Compliance</TableHead>
                           <TableHead className="w-[10%] text-right">Actions</TableHead>
                         </TableRow>
                     </TableHeader>
@@ -249,5 +251,3 @@ export default function TestCasesPage() {
     </div>
   );
 }
-
-    
