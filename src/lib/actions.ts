@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { z } from 'zod';
@@ -107,30 +108,100 @@ export async function generateTestCasesAction(
   }
 }
 
-export async function exportToJiraAction(testCaseId: string) {
-  // Mock Jira export logic
-  console.log(`Exporting test case ${testCaseId} to Jira...`);
+export async function exportToJiraAction(testCase: TestCase) {
+  const { JIRA_URL, JIRA_USER_EMAIL, JIRA_API_TOKEN, JIRA_PROJECT_KEY } = process.env;
 
-  // Simulate API call
-  await new Promise(resolve => setTimeout(resolve, 1500));
-
-  const isSuccess = Math.random() > 0.2; // 80% success rate
-
-  if (isSuccess) {
-    const jiraIssueKey = `COMP-${Math.floor(Math.random() * 1000) + 1}`;
-    console.log(`Successfully exported to Jira. Issue key: ${jiraIssueKey}`);
-    // In a real app, you would save this key to Firestore
-    revalidatePath(`/test-cases/${testCaseId}`);
-    return {
-      success: true,
-      message: `Exported to Jira successfully! Issue key: ${jiraIssueKey}`,
-      jiraIssueKey,
-    };
-  } else {
-    console.error('Failed to export to Jira.');
+  if (!JIRA_URL || !JIRA_USER_EMAIL || !JIRA_API_TOKEN || !JIRA_PROJECT_KEY) {
     return {
       success: false,
-      message: 'Failed to export to Jira. Please check your settings.',
+      message: 'Jira integration not configured. Please set environment variables.',
+    };
+  }
+
+  const jiraApiUrl = `${JIRA_URL}/rest/api/3/issue`;
+
+  const description = {
+    type: 'doc',
+    version: 1,
+    content: [
+      {
+        type: 'paragraph',
+        content: [{ type: 'text', text: testCase.description }],
+      },
+      {
+        type: 'heading',
+        attrs: { level: 3 },
+        content: [{ type: 'text', text: 'Test Steps' }],
+      },
+      {
+        type: 'orderedList',
+        content: testCase.steps.map(step => ({
+          type: 'listItem',
+          content: [{ type: 'paragraph', content: [{ type: 'text', text: step }] }],
+        })),
+      },
+      {
+        type: 'heading',
+        attrs: { level: 3 },
+        content: [{ type: 'text', text: 'Expected Result' }],
+      },
+      {
+        type: 'paragraph',
+        content: [{ type: 'text', text: testCase.expectedResult }],
+      },
+    ],
+  };
+
+  const body = {
+    fields: {
+      project: {
+        key: JIRA_PROJECT_KEY,
+      },
+      summary: testCase.title,
+      description: description,
+      issuetype: {
+        name: 'Task', // Or 'Story', 'Bug', etc.
+      },
+      labels: [...testCase.complianceTags, `priority-${testCase.priority}`],
+    },
+  };
+
+  try {
+    const response = await fetch(jiraApiUrl, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Basic ${Buffer.from(`${JIRA_USER_EMAIL}:${JIRA_API_TOKEN}`).toString('base64')}`,
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    });
+
+    if (!response.ok) {
+      const errorBody = await response.json();
+      console.error('Jira API Error:', errorBody);
+      const errorMessages = errorBody.errorMessages.join(', ');
+      return {
+        success: false,
+        message: `Jira API Error: ${errorMessages || response.statusText}`,
+      };
+    }
+
+    const result = await response.json();
+    const jiraIssueKey = result.key;
+
+    revalidatePath('/test-cases');
+
+    return {
+      success: true,
+      message: `Successfully exported to Jira. Issue key: ${jiraIssueKey}`,
+      jiraIssueKey,
+    };
+  } catch (error) {
+    console.error('Failed to export to Jira:', error);
+    return {
+      success: false,
+      message: 'Failed to connect to Jira. Check network or configuration.',
     };
   }
 }
@@ -176,3 +247,5 @@ export async function uploadDocumentAction(formData: FormData) {
     // Return the full document object so the client can navigate
     return { success: true, document: newDocument };
 }
+
+    

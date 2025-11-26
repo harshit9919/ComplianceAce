@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import React, { useEffect, useState, useMemo } from "react";
@@ -20,7 +21,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { mockTestCases, mockDocuments } from "@/lib/data";
-import { FileText, ChevronDown, Pencil, Save, XCircle } from "lucide-react";
+import { FileText, ChevronDown, Pencil, Save, XCircle, Send, Loader2 } from "lucide-react";
 import type { TestCase, TestCaseStatus, RequirementDocument, TestCasePriority } from "@/lib/types";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
@@ -34,6 +35,8 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { exportToJiraAction } from "@/lib/actions";
+import { useToast } from "@/hooks/use-toast";
 
 const statusColors: Record<TestCaseStatus, string> = {
   Generated: "bg-blue-400/20 text-blue-400",
@@ -57,6 +60,8 @@ const priorityOrder: Record<TestCasePriority, number> = {
 function TestCaseRow({ testCase: initialTestCase, onUpdate }: { testCase: TestCase, onUpdate: (updatedTestCase: TestCase) => void }) {
   const [testCase, setTestCase] = useState<TestCase>(initialTestCase);
   const [isEditing, setIsEditing] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const { toast } = useToast();
 
   // State for edited values
   const [editedTitle, setEditedTitle] = useState(testCase.title);
@@ -107,15 +112,32 @@ function TestCaseRow({ testCase: initialTestCase, onUpdate }: { testCase: TestCa
     resetEditedFields();
     setIsEditing(false);
   };
+
+  const handleExport = async () => {
+    setIsExporting(true);
+    const result = await exportToJiraAction(testCase);
+    setIsExporting(false);
+
+    toast({
+      title: result.success ? "Export Successful" : "Export Failed",
+      description: result.message,
+      variant: result.success ? "default" : "destructive",
+    });
+
+    if (result.success && result.jiraIssueKey) {
+      const updatedTestCase = { ...testCase, jiraIssueKey: result.jiraIssueKey };
+      setTestCase(updatedTestCase);
+      onUpdate(updatedTestCase);
+    }
+  };
   
   const shortDescription = (testCase.description || 'No description').substring(0, 70) + '...';
 
 
   return (
-    <Collapsible asChild>
-      <React.Fragment>
+    <Collapsible key={testCase.id}>
         <TableRow>
-          <TableCell className="w-[150px]">{testCase.id}</TableCell>
+          <TableCell className="w-[150px] font-mono text-sm">{testCase.id}</TableCell>
           <TableCell>
               <div className="font-medium">{testCase.title}</div>
               <div className="text-xs text-muted-foreground">{shortDescription}</div>
@@ -234,12 +256,21 @@ function TestCaseRow({ testCase: initialTestCase, onUpdate }: { testCase: TestCa
                               </Select>
                           </div>
                       </div>
-                      <div className="flex justify-end gap-2 md:col-span-2">
-                          <Button variant="outline" onClick={() => setIsEditing(true)}>
-                              <Pencil className="mr-2 h-4 w-4" /> Edit
-                          </Button>
-                          <Button disabled={testCase.status !== 'Approved'}>
-                              Export to Jira
+                      <div className="flex items-center justify-end gap-2 md:col-span-2">
+                          {testCase.jiraIssueKey ? (
+                            <Button variant="outline" asChild>
+                              <a href={`${process.env.NEXT_PUBLIC_JIRA_URL}/browse/${testCase.jiraIssueKey}`} target="_blank" rel="noopener noreferrer">
+                                View in Jira: {testCase.jiraIssueKey}
+                              </a>
+                            </Button>
+                          ) : (
+                            <Button variant="outline" onClick={() => setIsEditing(true)}>
+                                <Pencil className="mr-2 h-4 w-4" /> Edit
+                            </Button>
+                          )}
+                          <Button onClick={handleExport} disabled={testCase.status !== 'Approved' || !!testCase.jiraIssueKey || isExporting}>
+                              {isExporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Send className="mr-2 h-4 w-4" />}
+                              {isExporting ? "Exporting..." : "Export to Jira"}
                           </Button>
                       </div>
                       </>
@@ -249,7 +280,6 @@ function TestCaseRow({ testCase: initialTestCase, onUpdate }: { testCase: TestCa
               </td>
           </tr>
         </CollapsibleContent>
-      </React.Fragment>
     </Collapsible>
   );
 }
@@ -431,3 +461,5 @@ export default function TestCasesPage() {
     </div>
   );
 }
+
+    
