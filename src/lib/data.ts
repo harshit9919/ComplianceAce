@@ -50,6 +50,28 @@ This document details the security measures that must be implemented for the web
 `,
     complianceTags: ['GDPR', 'SOC 2'],
   },
+  {
+    id: 'doc-3',
+    title: 'Mobile_App_Sync_Protocol.txt',
+    createdAt: new Date(),
+    summary: 'Defines the data synchronization protocol between the mobile application and the backend server for offline access.',
+    parsedText: `
+# Mobile App Synchronization Protocol v1.0
+
+## 1. Scope
+This document specifies the protocol for data synchronization between the CompliGen-AI mobile app and the central server.
+
+## 2. Sync Logic
+- **SL-001:** The app will use a timestamp-based approach to resolve conflicts.
+- **SL-002:** Synchronization will occur automatically in the background every 5 minutes when a network connection is available.
+- **SL-003:** A manual sync option must be available to the user.
+
+## 3. Data Payload
+- **DP-001:** Payloads will be in JSON format.
+- **DP-002:** All communication will be over HTTPS.
+`,
+    complianceTags: ['ISO 27001', 'HITRUST'],
+  },
 ];
 
 export const mockTestCases: TestCase[] = [
