@@ -30,11 +30,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useEffect, useState, useMemo } from 'react';
+import { Button } from '@/components/ui/button';
+import { useEffect, useState, useMemo, useRef } from 'react';
 import type { TestCase, RequirementDocument } from '@/lib/types';
 import { mockTestCases, mockDocuments } from '@/lib/data';
-import { BarChartIcon, Link as LinkIcon, AlertTriangle } from 'lucide-react';
+import { BarChartIcon, Link as LinkIcon, AlertTriangle, Download, Loader2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
 
 type ChartData = {
   status: string;
@@ -65,6 +68,8 @@ export default function AnalyticsPage() {
   const [allTestCases, setAllTestCases] = useState<TestCase[]>([]);
   const [allDocuments, setAllDocuments] = useState<RequirementDocument[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState<string>('');
+  const [isDownloading, setIsDownloading] = useState(false);
+  const reportRef = useRef<HTMLDivElement>(null);
   
   useEffect(() => {
     try {
@@ -121,56 +126,80 @@ export default function AnalyticsPage() {
     return allDocuments.find(doc => doc.id === selectedProjectId);
   }, [allDocuments, selectedProjectId]);
 
+  const handleDownloadReport = async () => {
+    if (!reportRef.current || !selectedProject) return;
+
+    setIsDownloading(true);
+    try {
+        const canvas = await html2canvas(reportRef.current, {
+            scale: 2, // Increase resolution
+            useCORS: true,
+            backgroundColor: null, // Use element's background
+        });
+        const imgData = canvas.toDataURL('image/png');
+        
+        // A4 page dimensions in mm: 210 x 297
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const pdfHeight = pdf.internal.pageSize.getHeight();
+        
+        const imgWidth = canvas.width;
+        const imgHeight = canvas.height;
+        const ratio = imgWidth / imgHeight;
+
+        let finalImgWidth = pdfWidth - 20; // with margin
+        let finalImgHeight = finalImgWidth / ratio;
+        
+        if (finalImgHeight > pdfHeight - 20) {
+            finalImgHeight = pdfHeight - 20;
+            finalImgWidth = finalImgHeight * ratio;
+        }
+
+        const x = (pdfWidth - finalImgWidth) / 2;
+        const y = 10; // top margin
+
+        pdf.addImage(imgData, 'PNG', x, y, finalImgWidth, finalImgHeight);
+        pdf.save(`Analytics-Report-${selectedProject.title.replace(/\s/g, '_')}.pdf`);
+    } catch (error) {
+        console.error("Failed to generate PDF", error);
+    } finally {
+        setIsDownloading(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <Card>
         <CardHeader className="items-center gap-4 sm:flex-row">
            <div className="flex-1">
-            <CardTitle className="font-headline">Test Case Status Overview</CardTitle>
+            <CardTitle className="font-headline">Test Case Analytics</CardTitle>
             <CardDescription>
-              {selectedProject ? `A summary of test cases for "${selectedProject.title}".` : 'Select a project to view its analytics.'}
+              {selectedProject ? `Showing analytics for project "${selectedProject.title}".` : 'Select a project to view its analytics.'}
             </CardDescription>
            </div>
-           <Select value={selectedProjectId} onValueChange={setSelectedProjectId}>
-              <SelectTrigger className="w-full sm:w-[240px]">
-                  <SelectValue placeholder="Select a project" />
-              </SelectTrigger>
-              <SelectContent>
-                  {allDocuments.map(doc => (
-                      <SelectItem key={doc.id} value={doc.id}>{doc.title}</SelectItem>
-                  ))}
-              </SelectContent>
-           </Select>
+           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+            <Select value={selectedProjectId} onValueChange={setSelectedProjectId}>
+                <SelectTrigger className="w-full sm:w-[240px]">
+                    <SelectValue placeholder="Select a project" />
+                </SelectTrigger>
+                <SelectContent>
+                    {allDocuments.map(doc => (
+                        <SelectItem key={doc.id} value={doc.id}>{doc.title}</SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+            <Button onClick={handleDownloadReport} disabled={!selectedProjectId || isDownloading}>
+                {isDownloading ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                    <Download className="mr-2 h-4 w-4" />
+                )}
+                {isDownloading ? "Downloading..." : "Download Report"}
+            </Button>
+           </div>
         </CardHeader>
         <CardContent>
-          {selectedProjectId ? (
-              <ChartContainer config={chartConfig} className="min-h-[200px] w-full">
-              <ResponsiveContainer width="100%" height={350}>
-                  <BarChart data={chartData} accessibilityLayer>
-                  <CartesianGrid vertical={false} />
-                  <XAxis
-                      dataKey="status"
-                      tickLine={false}
-                      tickMargin={10}
-                      axisLine={false}
-                      tickFormatter={(value) => value}
-                  />
-                  <YAxis allowDecimals={false} />
-                  <ChartTooltip
-                      cursor={false}
-                      content={<ChartTooltipContent indicator="dot" />}
-                  />
-                  <Bar dataKey="count" radius={4}>
-                      {chartData.map((entry) => {
-                          const statusKey = entry.status.replace(' ', '') as keyof typeof chartConfig;
-                          const color = chartConfig[statusKey]?.color || chartConfig[entry.status as keyof typeof chartConfig]?.color;
-                          return <Cell key={`cell-${entry.status}`} fill={color} />;
-                      })}
-                  </Bar>
-                  </BarChart>
-              </ResponsiveContainer>
-              </ChartContainer>
-          ) : (
+          {!selectedProjectId ? (
               <div className="flex min-h-[350px] flex-col items-center justify-center rounded-md border border-dashed py-12 text-center">
                   <BarChartIcon className="h-12 w-12 text-muted-foreground" />
                   <h3 className="mt-4 text-lg font-semibold">No Project Selected</h3>
@@ -178,71 +207,97 @@ export default function AnalyticsPage() {
                       Please select a project from the dropdown to view its analytics.
                   </p>
               </div>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="font-headline flex items-center gap-2">
-            <LinkIcon />
-            Traceability Matrix
-          </CardTitle>
-          <CardDescription>
-            Mapping of test cases to their respective compliance standards for the selected project.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {selectedProjectId ? (
-            <div className="overflow-hidden rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-[150px]">Test Case ID</TableHead>
-                    <TableHead>Test Case Title</TableHead>
-                    <TableHead>Compliance Standards</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {selectedProjectTestCases.length > 0 ? (
-                    selectedProjectTestCases.map(tc => (
-                      <TableRow key={tc.id}>
-                        <TableCell className="font-mono text-sm">{tc.id}</TableCell>
-                        <TableCell>{tc.title}</TableCell>
-                        <TableCell>
-                          {tc.complianceTags && tc.complianceTags.length > 0 ? (
-                            <div className="flex flex-wrap gap-1">
-                              {tc.complianceTags.map(tag => (
-                                <Badge key={tag} variant="secondary">{tag}</Badge>
-                              ))}
-                            </div>
-                          ) : (
-                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                              <AlertTriangle className="h-4 w-4 text-yellow-500" />
-                              <span>No compliance tags</span>
-                            </div>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  ) : (
-                    <TableRow>
-                      <TableCell colSpan={3} className="h-24 text-center">
-                        No test cases found for this project.
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </div>
           ) : (
-            <div className="flex min-h-[200px] flex-col items-center justify-center rounded-md border border-dashed py-12 text-center">
-              <LinkIcon className="h-12 w-12 text-muted-foreground" />
-              <h3 className="mt-4 text-lg font-semibold">No Project Selected</h3>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Please select a project to view its traceability matrix.
-              </p>
-            </div>
+             <div ref={reportRef} className="space-y-6 bg-background p-4 rounded-lg">
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Test Case Status Overview</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <ChartContainer config={chartConfig} className="min-h-[200px] w-full">
+                        <ResponsiveContainer width="100%" height={350}>
+                            <BarChart data={chartData} accessibilityLayer>
+                            <CartesianGrid vertical={false} />
+                            <XAxis
+                                dataKey="status"
+                                tickLine={false}
+                                tickMargin={10}
+                                axisLine={false}
+                                tickFormatter={(value) => value}
+                            />
+                            <YAxis allowDecimals={false} />
+                            <ChartTooltip
+                                cursor={false}
+                                content={<ChartTooltipContent indicator="dot" />}
+                            />
+                            <Bar dataKey="count" radius={4}>
+                                {chartData.map((entry) => {
+                                    const statusKey = entry.status.replace(' ', '') as keyof typeof chartConfig;
+                                    const color = chartConfig[statusKey]?.color || chartConfig[entry.status as keyof typeof chartConfig]?.color;
+                                    return <Cell key={`cell-${entry.status}`} fill={color} />;
+                                })}
+                            </Bar>
+                            </BarChart>
+                        </ResponsiveContainer>
+                        </ChartContainer>
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                    <CardTitle className="font-headline flex items-center gap-2">
+                        <LinkIcon />
+                        Traceability Matrix
+                    </CardTitle>
+                    <CardDescription>
+                        Mapping of test cases to their respective compliance standards for the selected project.
+                    </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                    <div className="overflow-hidden rounded-md border">
+                        <Table>
+                            <TableHeader>
+                            <TableRow>
+                                <TableHead className="w-[150px]">Test Case ID</TableHead>
+                                <TableHead>Test Case Title</TableHead>
+                                <TableHead>Compliance Standards</TableHead>
+                            </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                            {selectedProjectTestCases.length > 0 ? (
+                                selectedProjectTestCases.map(tc => (
+                                <TableRow key={tc.id}>
+                                    <TableCell className="font-mono text-sm">{tc.id}</TableCell>
+                                    <TableCell>{tc.title}</TableCell>
+                                    <TableCell>
+                                    {tc.complianceTags && tc.complianceTags.length > 0 ? (
+                                        <div className="flex flex-wrap gap-1">
+                                        {tc.complianceTags.map(tag => (
+                                            <Badge key={tag} variant="secondary">{tag}</Badge>
+                                        ))}
+                                        </div>
+                                    ) : (
+                                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                        <AlertTriangle className="h-4 w-4 text-yellow-500" />
+                                        <span>No compliance tags</span>
+                                        </div>
+                                    )}
+                                    </TableCell>
+                                </TableRow>
+                                ))
+                            ) : (
+                                <TableRow>
+                                <TableCell colSpan={3} className="h-24 text-center">
+                                    No test cases found for this project.
+                                </TableCell>
+                                </TableRow>
+                            )}
+                            </TableBody>
+                        </Table>
+                    </div>
+                    </CardContent>
+                </Card>
+             </div>
           )}
         </CardContent>
       </Card>
