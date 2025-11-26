@@ -57,43 +57,41 @@ function TestCaseRow({ testCase: initialTestCase }: { testCase: TestCase }) {
   return (
     <Collapsible asChild open={isOpen} onOpenChange={setIsOpen}>
       <>
-        <TableRow className="cursor-pointer" asChild>
-          <CollapsibleTrigger asChild>
-            <tr className="hover:bg-muted/50">
-              <TableCell className="font-medium">
-                <div>{testCase.title}</div>
-                <div className="text-xs text-muted-foreground">{shortDescription}</div>
-              </TableCell>
-              <TableCell>
-                <Badge className={`border-transparent ${statusColors[testCase.status]}`}>
-                  {testCase.status}
+        <TableRow>
+          <TableCell className="w-[50%] font-medium">
+            <div>{testCase.title}</div>
+            <div className="text-xs text-muted-foreground">{shortDescription}</div>
+          </TableCell>
+          <TableCell className="w-[15%] text-center">
+            <Badge className={`border-transparent ${statusColors[testCase.status]}`}>
+              {testCase.status}
+            </Badge>
+          </TableCell>
+          <TableCell className="w-[25%]">
+             <div className="flex flex-col items-center justify-center gap-1">
+              {testCase.complianceTags.slice(0, 2).map((tag) => (
+                <Badge key={tag} variant="outline" className="w-fit">
+                  {tag}
                 </Badge>
-              </TableCell>
-              <TableCell>
-                <div className="flex flex-wrap gap-1">
-                  {testCase.complianceTags.slice(0, 2).map((tag) => (
-                    <Badge key={tag} variant="outline">
-                      {tag}
-                    </Badge>
-                  ))}
-                  {testCase.complianceTags.length > 2 && (
-                    <Badge variant="outline">+{testCase.complianceTags.length - 2}</Badge>
-                  )}
-                </div>
-              </TableCell>
-              <TableCell className="text-right">
+              ))}
+              {testCase.complianceTags.length > 2 && (
+                <Badge variant="outline">+{testCase.complianceTags.length - 2}</Badge>
+              )}
+            </div>
+          </TableCell>
+          <TableCell className="w-[10%] text-right">
+            <CollapsibleTrigger asChild>
                 <Button variant="ghost" size="icon" className="transition-transform data-[state=open]:rotate-180">
-                  <ChevronDown className="h-4 w-4" />
-                  <span className="sr-only">Toggle Details</span>
+                    <ChevronDown className="h-4 w-4" />
+                    <span className="sr-only">Toggle Details</span>
                 </Button>
-              </TableCell>
-            </tr>
-          </CollapsibleTrigger>
+            </CollapsibleTrigger>
+          </TableCell>
         </TableRow>
         <CollapsibleContent asChild>
           <tr>
             <td colSpan={4}>
-              <div className="bg-muted/20 p-6">
+              <div className="bg-muted/30 p-6">
                 <div className="grid gap-6">
                     <div>
                         <h4 className="mb-2 font-semibold">Test Steps</h4>
@@ -224,8 +222,8 @@ export default function TestCasesPage() {
                     <TableHeader>
                         <TableRow>
                           <TableHead className="w-[50%]">Test Case</TableHead>
-                          <TableHead className="w-[15%]">Status</TableHead>
-                          <TableHead className="w-[25%]">Compliance</TableHead>
+                          <TableHead className="w-[15%] text-center">Status</TableHead>
+                          <TableHead className="w-[25%] text-center">Compliance</TableHead>
                           <TableHead className="w-[10%] text-right">Actions</TableHead>
                         </TableRow>
                     </TableHeader>
