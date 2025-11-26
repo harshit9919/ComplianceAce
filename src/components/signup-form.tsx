@@ -42,18 +42,45 @@ export function SignupForm() {
     });
 
     async function onSubmit(values: z.infer<typeof formSchema>) {
-        // Mock signup logic
-        console.log(values);
-        toast({
-            title: "Account Created",
-            description: "Redirecting to your dashboard...",
-        });
-        await new Promise((resolve) => setTimeout(resolve, 1000));
-        router.push("/documents");
+        try {
+            const usersString = sessionStorage.getItem('users');
+            const users = usersString ? JSON.parse(usersString) : [];
+            
+            const existingUser = users.find((u: any) => u.email === values.email);
+            if (existingUser) {
+                toast({
+                    variant: 'destructive',
+                    title: "Account Already Exists",
+                    description: "An account with this email already exists. Please sign in.",
+                });
+                return;
+            }
+
+            const newUser = { email: values.email, password: values.password };
+            users.push(newUser);
+            sessionStorage.setItem('users', JSON.stringify(users));
+            sessionStorage.setItem('currentUser', JSON.stringify(newUser));
+
+            toast({
+                title: "Account Created",
+                description: "Redirecting to your dashboard...",
+            });
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+            router.push("/documents");
+        } catch(e) {
+            console.error("Signup error:", e);
+             toast({
+                variant: "destructive",
+                title: "An Error Occurred",
+                description: "Could not create account. Please try again later.",
+            });
+        }
     }
 
     async function onGoogleSignIn() {
         // Mock Google SSO
+        const googleUser = { email: 'user@google.com' };
+        sessionStorage.setItem('currentUser', JSON.stringify(googleUser));
         toast({
             title: "Signing up with Google",
             description: "Redirecting...",

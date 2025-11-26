@@ -42,25 +42,52 @@ export function LoginForm() {
     });
 
     async function onSubmit(values: z.infer<typeof formSchema>) {
-        // Mock login logic with credential check
-        if (values.email === 'admin@example.com' && values.password === 'password') {
-            toast({
-                title: "Login Successful",
-                description: "Redirecting to your dashboard...",
-            });
-            await new Promise((resolve) => setTimeout(resolve, 1000));
-            router.push("/documents");
-        } else {
+        try {
+            const usersString = sessionStorage.getItem('users');
+            const users = usersString ? JSON.parse(usersString) : [];
+            const user = users.find((u: any) => u.email === values.email && u.password === values.password);
+
+            if (user) {
+                sessionStorage.setItem('currentUser', JSON.stringify(user));
+                toast({
+                    title: "Login Successful",
+                    description: "Redirecting to your dashboard...",
+                });
+                await new Promise((resolve) => setTimeout(resolve, 1000));
+                router.push("/documents");
+            } else {
+                 // Check for default admin user
+                if (values.email === 'admin@example.com' && values.password === 'password') {
+                    const adminUser = { email: 'admin@example.com', password: 'password' };
+                    sessionStorage.setItem('currentUser', JSON.stringify(adminUser));
+                    toast({
+                        title: "Login Successful",
+                        description: "Redirecting as admin...",
+                    });
+                    await new Promise((resolve) => setTimeout(resolve, 1000));
+                    router.push("/documents");
+                    return;
+                }
+                toast({
+                    variant: "destructive",
+                    title: "Login Failed",
+                    description: "Invalid credentials. Please try again.",
+                });
+            }
+        } catch (e) {
+            console.error("Login error:", e);
             toast({
                 variant: "destructive",
-                title: "Login Failed",
-                description: "Invalid credentials. Please try again.",
+                title: "An Error Occurred",
+                description: "Could not process login. Please try again later.",
             });
         }
     }
 
     async function onGoogleSignIn() {
         // Mock Google SSO
+        const googleUser = { email: 'user@google.com' };
+        sessionStorage.setItem('currentUser', JSON.stringify(googleUser));
         toast({
             title: "Login with Google",
             description: "Redirecting...",
