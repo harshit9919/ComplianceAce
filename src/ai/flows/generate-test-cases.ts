@@ -12,6 +12,7 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { complianceSnippets, ComplianceStandard } from '@/ai/knowledge/compliance-snippets';
+import { normalizeComplianceTags } from '@/lib/compliance';
 
 const TestCaseSchema = z.object({
   test_case_id: z.string().describe('A unique identifier for the test case, e.g., "TC-001".'),
@@ -76,7 +77,8 @@ const generateTestCasesFlow = ai.defineFlow(
     // 1. Retrieval
     // In a real RAG system, this would be a vector search.
     // Here, we retrieve from our knowledge base based on the input tags.
-    const relevantSnippets = input.complianceTags
+    const normalizedTags = normalizeComplianceTags(input.complianceTags);
+    const relevantSnippets = normalizedTags
       .map(tag => {
         const snippet = complianceSnippets.find(s => s.label === tag || s.key === tag);
         return snippet ? `### ${snippet.label}\n${snippet.description}` : '';
