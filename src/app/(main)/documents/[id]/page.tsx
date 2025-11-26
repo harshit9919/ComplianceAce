@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useFormStatus } from 'react-dom';
@@ -30,7 +31,7 @@ import {
 } from '@/components/ui/accordion';
 import { useToast } from '@/hooks/use-toast';
 import { mockDocuments } from '@/lib/data';
-import { notFound } from 'next/navigation';
+import { notFound, useSearchParams } from 'next/navigation';
 
 const complianceStandards = [
   'FDA 510(k)', 'FDA 21 CFR Part 11', 'ISO 13485', 'IEC 62304',
@@ -218,8 +219,31 @@ function DocumentDetailClient({ document }: { document: RequirementDocument }) {
 // This is the default export which is a Server Component
 export default function DocumentDetailPageWrapper({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
   const params = use(paramsPromise);
-  const document = mockDocuments.find((doc) => doc.id === params.id);
+  const searchParams = useSearchParams();
+  const docQuery = searchParams.get('doc');
+  
+  let document: RequirementDocument | undefined;
 
+  if (docQuery) {
+    try {
+      const doc = JSON.parse(docQuery);
+      // Basic validation to ensure it's a document-like object
+      if (doc && doc.id === params.id) {
+          document = {
+              ...doc,
+              createdAt: new Date(doc.createdAt) // Ensure date is a Date object
+          };
+      }
+    } catch (e) {
+      console.error("Failed to parse document from query", e);
+    }
+  }
+
+  // If document not found in query, fall back to mock data
+  if (!document) {
+      document = mockDocuments.find((doc) => doc.id === params.id);
+  }
+  
   if (!document) {
     notFound();
   }

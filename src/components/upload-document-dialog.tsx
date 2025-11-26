@@ -46,13 +46,19 @@ export function UploadDocumentDialog({ children }: { children: React.ReactNode }
 
         setIsUploading(false);
 
-        if (result.success && result.newDocumentId) {
+        if (result.success && result.document) {
             toast({
                 title: "Upload Successful",
                 description: "Your document has been added. Redirecting...",
             });
             setOpen(false);
-            router.push(`/documents/${result.newDocumentId}`);
+            
+            // Pass document data as query params to the details page
+            const query = new URLSearchParams({
+                doc: JSON.stringify(result.document),
+            }).toString();
+
+            router.push(`/documents/${result.document.id}?${query}`);
         } else {
             toast({
                 variant: 'destructive',

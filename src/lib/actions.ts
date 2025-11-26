@@ -7,7 +7,7 @@ import { extractSections } from '@/ai/flows/extract-sections';
 import { generateTestCases } from '@/ai/flows/generate-test-cases';
 import { revalidatePath } from 'next/cache';
 import { mockDocuments } from './data';
-import { redirect } from 'next/navigation';
+import type { RequirementDocument } from './types';
 
 const summarySchema = z.object({
   text: z.string(),
@@ -137,7 +137,7 @@ export async function uploadDocumentAction(formData: FormData) {
     const parsedText = `This is the content of ${file.name}. It has been parsed from the uploaded file. You can now generate analysis.`;
     const summary = parsedText.slice(0, 100) + '...';
 
-    const newDocument = {
+    const newDocument: RequirementDocument = {
         id: `doc-${Date.now()}`,
         title: file.name,
         createdAt: new Date(),
@@ -146,11 +146,10 @@ export async function uploadDocumentAction(formData: FormData) {
         complianceTags: ['ISO 9001', 'SOC 2'], // Mock tags
     };
 
-    // Add to the mock data array
+    // Add to the mock data array so it shows on the main list
     mockDocuments.unshift(newDocument);
-
     revalidatePath('/documents');
-    // We will not redirect from server action anymore, will let client handle it
-    // redirect(`/documents/${newDocument.id}`);
-    return { success: true, newDocumentId: newDocument.id };
+    
+    // Return the full document object so the client can navigate
+    return { success: true, document: newDocument };
 }
