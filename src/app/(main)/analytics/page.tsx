@@ -53,39 +53,39 @@ const chartConfig = {
 
 
 export default function AnalyticsPage() {
-  const [chartData, setChartData] = useState<ChartData[]>([]);
-  const [allTestCases, setAllTestCases] = useState<TestCase[]>(mockTestCases);
-  const [allDocuments, setAllDocuments] = useState<RequirementDocument[]>(mockDocuments);
+  const [allTestCases, setAllTestCases] = useState<TestCase[]>([]);
+  const [allDocuments, setAllDocuments] = useState<RequirementDocument[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState<string>('all');
   
   useEffect(() => {
-     try {
-        const storedTcsString = sessionStorage.getItem('generatedTestCases');
-        const storedTcs = storedTcsString ? JSON.parse(storedTcsString) : [];
-        const combinedTcs = [...storedTcs, ...mockTestCases];
-        const uniqueTcs = Array.from(new Map(combinedTcs.map(tc => [tc.id, tc])).values());
-        setAllTestCases(uniqueTcs);
+     // Load documents from session storage and merge with mock data
+    try {
+      const storedDocsString = sessionStorage.getItem('uploadedDocuments');
+      const storedDocs = storedDocsString 
+        ? JSON.parse(storedDocsString).map((doc: any) => ({ ...doc, createdAt: new Date(doc.createdAt) })) 
+        : [];
+      const combinedDocs = [...storedDocs, ...mockDocuments];
+      const uniqueDocs = Array.from(new Map(combinedDocs.map(doc => [doc.id, doc])).values());
+      setAllDocuments(uniqueDocs);
     } catch (e) {
-        console.error("Failed to load test cases from sessionStorage", e);
-        setAllTestCases(mockTestCases);
+      console.error("Failed to load documents from sessionStorage", e);
+      setAllDocuments(mockDocuments);
     }
     
+    // Load test cases from session storage and merge with mock data
     try {
-        const storedDocsString = sessionStorage.getItem('uploadedDocuments');
-        const storedDocs = storedDocsString ? JSON.parse(storedDocsString).map((doc: any) => ({
-                ...doc,
-                createdAt: new Date(doc.createdAt)
-            })) : [];
-        const combinedDocs = [...storedDocs, ...mockDocuments];
-        const uniqueDocs = Array.from(new Map(combinedDocs.map(doc => [doc.id, doc])).values());
-        setAllDocuments(uniqueDocs);
-    } catch(e) {
-        console.error("Failed to load documents from sessionStorage", e);
-        setAllDocuments(mockDocuments);
+      const storedTcsString = sessionStorage.getItem('generatedTestCases');
+      const storedTcs = storedTcsString ? JSON.parse(storedTcsString) : [];
+      const combinedTcs = [...storedTcs, ...mockTestCases];
+      const uniqueTcs = Array.from(new Map(combinedTcs.map(tc => [tc.id, tc])).values());
+      setAllTestCases(uniqueTcs);
+    } catch (e) {
+      console.error("Failed to load test cases from sessionStorage", e);
+      setAllTestCases(mockTestCases);
     }
   }, []);
 
-  useEffect(() => {
+  const chartData = useMemo(() => {
     const relevantTestCases = selectedProjectId === 'all' 
       ? allTestCases
       : allTestCases.filter(tc => tc.documentId === selectedProjectId);
@@ -102,8 +102,8 @@ export default function AnalyticsPage() {
       status,
       count,
     }));
-
-    setChartData(data);
+    
+    return data;
   }, [allTestCases, selectedProjectId]);
 
   const selectedProject = useMemo(() => {
