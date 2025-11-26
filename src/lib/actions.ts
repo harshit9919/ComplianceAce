@@ -8,6 +8,7 @@ import { generateTestCases } from '@/ai/flows/generate-test-cases';
 import { revalidatePath } from 'next/cache';
 import { mockDocuments } from './data';
 import type { RequirementDocument } from './types';
+import type { GeneratorResponse } from '@/services/rag-service';
 
 const summarySchema = z.object({
   text: z.string(),
@@ -63,17 +64,29 @@ export async function generateTestCasesAction(
   }
 
   try {
-    // Mock regulatory snippets as per project plan
-    const regulatorySnippets = `
-      - ISO 13485:2016 specifies requirements for a quality management system where an organization needs to demonstrate its ability to provide medical devices and related services that consistently meet customer and applicable regulatory requirements.
-      - FDA 21 CFR Part 11 sets forth the criteria under which the FDA considers electronic records, electronic signatures, and handwritten signatures executed to electronic records to be trustworthy, reliable, and generally equivalent to paper records and handwritten signatures executed on paper.
-    `;
-    const result = await generateTestCases({
+    const result: GeneratorResponse = await generateTestCases({
       requirementText: validatedFields.data.requirementText,
-      regulatorySnippets,
     });
+    
+    if (result.status === 'error') {
+      return { error: result.message || 'Failed to generate test cases.' };
+    }
+
+    const markdownTestCases = result.test_cases
+      .map(
+        (tc) =>
+          `### ${tc.test_case_id}: ${tc.title}\n\n**Description:** ${
+            tc.description
+          }\n\n**Steps:**\n${tc.test_steps
+            .map((step, i) => `${i + 1}. ${step}`)
+            .join('\n')}\n\n**Expected Results:** ${
+            tc.expected_results
+          }\n\n---`
+      )
+      .join('\n');
+
     return {
-      testCases: result.testCases,
+      testCases: markdownTestCases,
     };
   } catch (error) {
     console.error(error);
