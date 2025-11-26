@@ -1,7 +1,7 @@
 
 'use client';
 
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis, ResponsiveContainer } from 'recharts';
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis, ResponsiveContainer, Cell } from 'recharts';
 import {
   Card,
   CardContent,
@@ -29,7 +29,6 @@ import { mockTestCases, mockDocuments } from '@/lib/data';
 type ChartData = {
   status: string;
   count: number;
-  fill: string;
 };
 
 const chartConfig = {
@@ -48,8 +47,8 @@ const chartConfig = {
     label: 'Approved',
     color: 'hsl(var(--chart-3))',
   },
-  // Add keys for replacing spaces to match the fill logic
-  'UnderReview': { color: 'hsl(var(--chart-2))' },
+  // Add keys for replacing spaces to match the fill logic, which are used by recharts
+  UnderReview: { label: 'Under Review', color: 'hsl(var(--chart-2))' },
 } satisfies ChartConfig;
 
 
@@ -62,12 +61,10 @@ export default function AnalyticsPage() {
   useEffect(() => {
      try {
         const storedTcsString = sessionStorage.getItem('generatedTestCases');
-        if (storedTcsString) {
-            const generatedTcs: TestCase[] = JSON.parse(storedTcsString);
-            const combinedTcs = [...generatedTcs, ...mockTestCases];
-            const uniqueTcs = Array.from(new Map(combinedTcs.map(tc => [tc.id, tc])).values());
-            setAllTestCases(uniqueTcs);
-        }
+        const storedTcs = storedTcsString ? JSON.parse(storedTcsString) : [];
+        const combinedTcs = [...storedTcs, ...mockTestCases];
+        const uniqueTcs = Array.from(new Map(combinedTcs.map(tc => [tc.id, tc])).values());
+        setAllTestCases(uniqueTcs);
     } catch (e) {
         console.error("Failed to load test cases from sessionStorage", e);
         setAllTestCases(mockTestCases);
@@ -75,15 +72,13 @@ export default function AnalyticsPage() {
     
     try {
         const storedDocsString = sessionStorage.getItem('uploadedDocuments');
-        if (storedDocsString) {
-            const uploadedDocs: RequirementDocument[] = JSON.parse(storedDocsString).map((doc: any) => ({
+        const storedDocs = storedDocsString ? JSON.parse(storedDocsString).map((doc: any) => ({
                 ...doc,
                 createdAt: new Date(doc.createdAt)
-            }));
-            const combinedDocs = [...uploadedDocs, ...mockDocuments];
-            const uniqueDocs = Array.from(new Map(combinedDocs.map(doc => [doc.id, doc])).values());
-            setAllDocuments(uniqueDocs);
-        }
+            })) : [];
+        const combinedDocs = [...storedDocs, ...mockDocuments];
+        const uniqueDocs = Array.from(new Map(combinedDocs.map(doc => [doc.id, doc])).values());
+        setAllDocuments(uniqueDocs);
     } catch(e) {
         console.error("Failed to load documents from sessionStorage", e);
         setAllDocuments(mockDocuments);
@@ -106,7 +101,6 @@ export default function AnalyticsPage() {
     const data: ChartData[] = Object.entries(statusCounts).map(([status, count]) => ({
       status,
       count,
-      fill: `var(--color-${status.replace(/\s+/g, '')})`,
     }));
 
     setChartData(data);
@@ -157,9 +151,9 @@ export default function AnalyticsPage() {
               />
               <Bar dataKey="count" radius={4}>
                  {chartData.map((entry) => {
-                    const chartColorKey = entry.status.replace(/\s+/g, '') as keyof typeof chartConfig;
-                    const color = chartConfig[chartColorKey]?.color || 'hsl(var(--chart-1))';
-                    return <rect key={entry.status} fill={color} />;
+                    const statusKey = entry.status.replace(' ', '') as keyof typeof chartConfig;
+                    const color = chartConfig[statusKey]?.color || chartConfig[entry.status as keyof typeof chartConfig]?.color;
+                    return <Cell key={`cell-${entry.status}`} fill={color} />;
                   })}
               </Bar>
             </BarChart>
