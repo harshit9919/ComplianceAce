@@ -30,7 +30,7 @@ export default function DashboardPage() {
           <CardContent>
             <div className="text-2xl font-bold">{totalDocs}</div>
             <p className="text-xs text-muted-foreground">
-              Total requirement documents uploaded.
+              Total requirement documents.
             </p>
           </CardContent>
         </Card>
