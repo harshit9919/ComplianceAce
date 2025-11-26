@@ -15,6 +15,7 @@ import Link from "next/link";
 import { UserNav } from "./user-nav";
 import { Button } from "./ui/button";
 import { Logo } from "./icons";
+import { UploadDocumentDialog } from "./upload-document-dialog";
 
 const navItems = [
   { href: "/", icon: Home, label: "Dashboard" },
@@ -63,9 +64,11 @@ export function AppShell({ children, pageTitle }: { children: React.ReactNode, p
           <SidebarTrigger className="sm:hidden" />
           <h1 className="flex-1 text-xl font-headline font-semibold hidden sm:block">{pageTitle}</h1>
           <div className="ml-auto flex items-center gap-4">
-            <Button>
-              <FolderUp className="mr-2 h-4 w-4" /> Upload Document
-            </Button>
+            <UploadDocumentDialog>
+              <Button>
+                <FolderUp className="mr-2 h-4 w-4" /> Upload Document
+              </Button>
+            </UploadDocumentDialog>
             <UserNav />
           </div>
         </header>
