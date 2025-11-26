@@ -87,42 +87,44 @@ function TestCaseRow({ testCase: initialTestCase }: { testCase: TestCase }) {
         <CollapsibleContent asChild>
           <tr>
             <td colSpan={4}>
-              <div className="grid gap-6 p-4 bg-muted/20">
-                <div>
-                  <h4 className="font-semibold mb-2">Test Steps</h4>
-                  <ol className="list-decimal list-inside space-y-2">
-                    {testCase.steps.map((step, index) => (
-                      <li key={index}>{step}</li>
-                    ))}
-                  </ol>
-                </div>
-                <Separator />
-                <div>
-                  <h4 className="font-semibold mb-2">Expected Result</h4>
-                  <p className="text-sm">{testCase.expectedResult}</p>
-                </div>
-                <Separator />
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+              <div className="bg-muted/20 p-4">
+                <div className="grid gap-6">
                     <div>
-                        <Label htmlFor={`status-${testCase.id}`}>Status</Label>
-                        <Select value={testCase.status} onValueChange={handleStatusChange}>
-                            <SelectTrigger id={`status-${testCase.id}`}>
-                            <SelectValue placeholder="Set status" />
-                            </SelectTrigger>
-                            <SelectContent>
-                            {(['Generated', 'Under Review', 'Approved'] as TestCaseStatus[]).map(
-                                (s) => (
-                                <SelectItem key={s} value={s}>
-                                    {s}
-                                </SelectItem>
-                                )
-                            )}
-                            </SelectContent>
-                        </Select>
+                        <h4 className="font-semibold mb-2">Test Steps</h4>
+                        <ol className="list-decimal list-inside space-y-2 text-sm">
+                            {testCase.steps.map((step, index) => (
+                            <li key={index}>{step}</li>
+                            ))}
+                        </ol>
                     </div>
-                    <Button disabled={testCase.status !== 'Approved'}>
-                        Export to Jira
-                    </Button>
+                    <Separator />
+                    <div>
+                        <h4 className="font-semibold mb-2">Expected Result</h4>
+                        <p className="text-sm">{testCase.expectedResult}</p>
+                    </div>
+                    <Separator />
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+                        <div>
+                            <Label htmlFor={`status-${testCase.id}`}>Status</Label>
+                            <Select value={testCase.status} onValueChange={handleStatusChange}>
+                                <SelectTrigger id={`status-${testCase.id}`}>
+                                <SelectValue placeholder="Set status" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                {(['Generated', 'Under Review', 'Approved'] as TestCaseStatus[]).map(
+                                    (s) => (
+                                    <SelectItem key={s} value={s}>
+                                        {s}
+                                    </SelectItem>
+                                    )
+                                )}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <Button disabled={testCase.status !== 'Approved'}>
+                            Export to Jira
+                        </Button>
+                    </div>
                 </div>
               </div>
             </td>
@@ -216,9 +218,9 @@ export default function TestCasesPage() {
                     <TableHeader>
                         <TableRow>
                         <TableHead>Title</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead className="hidden lg:table-cell">Compliance</TableHead>
-                        <TableHead>
+                        <TableHead className="w-[120px]">Status</TableHead>
+                        <TableHead className="hidden w-[200px] lg:table-cell">Compliance</TableHead>
+                        <TableHead className="w-[50px]">
                             <span className="sr-only">Actions</span>
                         </TableHead>
                         </TableRow>
