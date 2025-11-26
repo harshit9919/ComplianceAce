@@ -2,6 +2,7 @@
 'use client';
 
 import Link from "next/link";
+import React, { useEffect, useState, useMemo } from "react";
 import {
   Table,
   TableBody,
@@ -22,7 +23,6 @@ import { Button } from "@/components/ui/button";
 import { mockTestCases, mockDocuments } from "@/lib/data";
 import { FileText, ChevronDown, Pencil, Save, XCircle } from "lucide-react";
 import type { TestCase, TestCaseStatus, RequirementDocument, TestCasePriority } from "@/lib/types";
-import React, { useEffect, useState, useMemo } from "react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
   Select,
@@ -114,22 +114,22 @@ function TestCaseRow({ testCase: initialTestCase, onUpdate }: { testCase: TestCa
   return (
       <React.Fragment>
         <TableRow>
-        <TableCell className="w-[15%] text-sm font-mono">{testCase.id}</TableCell>
-        <TableCell className="w-[50%] font-medium">
+        <TableCell className="w-[150px] text-sm font-mono">{testCase.id}</TableCell>
+        <TableCell className="font-medium">
             <div>{testCase.title}</div>
             <div className="text-xs text-muted-foreground">{shortDescription}</div>
         </TableCell>
-        <TableCell className="w-[15%] text-center">
+        <TableCell className="w-[120px] text-center">
             <Badge className={`border-transparent ${priorityColors[testCase.priority]}`}>
             {testCase.priority}
             </Badge>
         </TableCell>
-        <TableCell className="w-[15%] text-center">
+        <TableCell className="w-[150px] text-center">
             <Badge className={`border-transparent ${statusColors[testCase.status]}`}>
             {testCase.status}
             </Badge>
         </TableCell>
-        <TableCell className="w-[5%] text-right">
+        <TableCell className="w-[80px] text-right">
             <CollapsibleTrigger asChild>
                 <Button variant="ghost" size="icon" className="transition-transform data-[state=open]:rotate-180">
                     <ChevronDown className="h-4 w-4" />
@@ -140,7 +140,7 @@ function TestCaseRow({ testCase: initialTestCase, onUpdate }: { testCase: TestCa
         </TableRow>
         <CollapsibleContent asChild>
         <tr className="bg-muted/30">
-            <td colSpan={6}>
+            <td colSpan={5}>
             <div className="p-6 space-y-6">
                 
                 {isEditing ? (
@@ -376,11 +376,11 @@ export default function TestCasesPage() {
                     <Table>
                     <TableHeader>
                         <TableRow>
-                          <TableHead className="w-[15%]">Test Case ID</TableHead>
-                          <TableHead className="w-[50%]">Test Case</TableHead>
-                          <TableHead className="w-[15%] text-center">Priority</TableHead>
-                          <TableHead className="w-[15%] text-center">Status</TableHead>
-                          <TableHead className="w-[5%] text-right">Actions</TableHead>
+                          <TableHead className="w-[150px]">Test Case ID</TableHead>
+                          <TableHead>Test Case</TableHead>
+                          <TableHead className="w-[120px] text-center">Priority</TableHead>
+                          <TableHead className="w-[150px] text-center">Status</TableHead>
+                          <TableHead className="w-[80px] text-right">Actions</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
