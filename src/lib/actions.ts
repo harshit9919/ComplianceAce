@@ -7,6 +7,7 @@ import { extractSections } from '@/ai/flows/extract-sections';
 import { generateTestCases } from '@/ai/flows/generate-test-cases';
 import { revalidatePath } from 'next/cache';
 import { mockDocuments } from './data';
+import { redirect } from 'next/navigation';
 
 const summarySchema = z.object({
   text: z.string(),
@@ -133,7 +134,7 @@ export async function uploadDocumentAction(formData: FormData) {
     await new Promise(resolve => setTimeout(resolve, 1000));
 
     // Mock parsing and summary
-    const parsedText = await file.text();
+    const parsedText = `This is the content of ${file.name}. It has been parsed from the uploaded file. You can now generate analysis.`;
     const summary = parsedText.slice(0, 100) + '...';
 
     const newDocument = {
@@ -149,5 +150,8 @@ export async function uploadDocumentAction(formData: FormData) {
     mockDocuments.unshift(newDocument);
 
     revalidatePath('/documents');
-    return { success: true };
+    // We must return an object for the client-side form handler, but we also want to redirect.
+    // The redirect will happen after the response is sent.
+    return { success: true, newDocumentId: newDocument.id };
 }
+

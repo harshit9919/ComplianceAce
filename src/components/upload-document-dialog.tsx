@@ -18,6 +18,7 @@ import React, { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
 import { uploadDocumentAction } from "@/lib/actions";
+import { Loader2 } from "lucide-react";
 
 export function UploadDocumentDialog({ children }: { children: React.ReactNode }) {
     const [open, setOpen] = useState(false);
@@ -43,17 +44,19 @@ export function UploadDocumentDialog({ children }: { children: React.ReactNode }
 
         const result = await uploadDocumentAction(formData);
 
-        if (result.success) {
+        if (result.success && result.newDocumentId) {
             toast({
                 title: "Upload Successful",
-                description: "Your document has been added and is being processed.",
+                description: "Redirecting to your new document...",
             });
             setOpen(false);
+            router.push(`/documents/${result.newDocumentId}`);
+            router.refresh(); // Ensure the page gets the latest data
         } else {
             toast({
                 variant: 'destructive',
                 title: "Upload Failed",
-                description: result.message,
+                description: result.message || "An unknown error occurred.",
             });
         }
         
@@ -75,7 +78,7 @@ export function UploadDocumentDialog({ children }: { children: React.ReactNode }
             <div className="grid w-full items-center gap-4 py-4">
             <div className="flex flex-col space-y-1.5">
                 <Label htmlFor="file">Document File</Label>
-                <Input id="file" name="file" type="file" required />
+                <Input id="file" name="file" type="file" required disabled={isUploading}/>
             </div>
             </div>
             <DialogFooter>
@@ -85,7 +88,7 @@ export function UploadDocumentDialog({ children }: { children: React.ReactNode }
                     </Button>
                 </DialogClose>
                 <Button type="submit" disabled={isUploading}>
-                    {isUploading ? "Uploading..." : "Upload & Process"}
+                    {isUploading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin"/> Uploading...</> : "Upload & Process"}
                 </Button>
             </DialogFooter>
         </form>
