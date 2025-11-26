@@ -6,12 +6,19 @@ export default function AuthLayout({
     children: React.ReactNode;
 }) {
     return (
-        <main className="flex min-h-screen flex-col items-center justify-center p-4">
-            <div className="mb-8 flex items-center gap-2 text-2xl font-semibold text-primary">
-                <Logo className="h-8 w-8" />
-                <h1 className="font-headline text-3xl">CompliGen-AI</h1>
+        <div className="flex min-h-screen">
+            <div className="hidden lg:flex lg:flex-col items-center justify-center w-1/2 bg-primary text-primary-foreground p-8">
+                <div className="flex items-center gap-4 text-4xl font-bold">
+                    <Logo className="h-12 w-12" />
+                    <h1 className="font-headline">CompliGen-AI</h1>
+                </div>
+                <p className="mt-4 text-lg text-primary-foreground/80 text-center max-w-sm">
+                    Streamline your compliance workflow with the power of generative AI.
+                </p>
             </div>
-            {children}
-        </main>
+            <main className="w-full lg:w-1/2 flex items-center justify-center p-4">
+                {children}
+            </main>
+        </div>
     );
 }
