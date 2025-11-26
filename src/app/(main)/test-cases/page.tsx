@@ -58,12 +58,12 @@ function TestCaseRow({ testCase: initialTestCase }: { testCase: TestCase }) {
           <CollapsibleTrigger asChild>
             <tr className="hover:bg-muted/50">
               <TableCell className="font-medium">{testCase.title}</TableCell>
-              <TableCell className="w-[120px]">
+              <TableCell className="w-[140px]">
                 <Badge className={`border-transparent ${statusColors[testCase.status]}`}>
                   {testCase.status}
                 </Badge>
               </TableCell>
-              <TableCell className="hidden w-[200px] lg:table-cell">
+              <TableCell className="hidden w-[220px] lg:table-cell">
                 <div className="flex flex-wrap gap-1">
                   {testCase.complianceTags.slice(0, 2).map((tag) => (
                     <Badge key={tag} variant="outline">
@@ -87,10 +87,10 @@ function TestCaseRow({ testCase: initialTestCase }: { testCase: TestCase }) {
         <CollapsibleContent asChild>
           <tr>
             <td colSpan={4}>
-              <div className="bg-muted/20 p-4">
+              <div className="bg-muted/20 p-6">
                 <div className="grid gap-6">
                     <div>
-                        <h4 className="font-semibold mb-2">Test Steps</h4>
+                        <h4 className="mb-2 font-semibold">Test Steps</h4>
                         <ol className="list-decimal list-inside space-y-2 text-sm">
                             {testCase.steps.map((step, index) => (
                             <li key={index}>{step}</li>
@@ -99,11 +99,11 @@ function TestCaseRow({ testCase: initialTestCase }: { testCase: TestCase }) {
                     </div>
                     <Separator />
                     <div>
-                        <h4 className="font-semibold mb-2">Expected Result</h4>
+                        <h4 className="mb-2 font-semibold">Expected Result</h4>
                         <p className="text-sm">{testCase.expectedResult}</p>
                     </div>
                     <Separator />
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+                    <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-2">
                         <div>
                             <Label htmlFor={`status-${testCase.id}`}>Status</Label>
                             <Select value={testCase.status} onValueChange={handleStatusChange}>
@@ -218,8 +218,8 @@ export default function TestCasesPage() {
                     <TableHeader>
                         <TableRow>
                         <TableHead>Title</TableHead>
-                        <TableHead className="w-[120px]">Status</TableHead>
-                        <TableHead className="hidden w-[200px] lg:table-cell">Compliance</TableHead>
+                        <TableHead className="w-[140px]">Status</TableHead>
+                        <TableHead className="hidden w-[220px] lg:table-cell">Compliance</TableHead>
                         <TableHead className="w-[50px]">
                             <span className="sr-only">Actions</span>
                         </TableHead>
