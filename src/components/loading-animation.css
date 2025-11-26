@@ -1,0 +1,58 @@
+.shape-loader {
+  width: 48px;
+  height: 48px;
+  position: relative;
+  animation: changeShape 3s linear infinite;
+}
+
+@keyframes changeShape {
+  0%,
+  100% {
+    /* Square */
+    border-radius: 0;
+    transform: rotate(0deg);
+  }
+  25% {
+    /* Circle */
+    border-radius: 50%;
+    transform: rotate(45deg);
+  }
+  50% {
+    /* Triangle */
+    width: 0;
+    height: 0;
+    border-style: solid;
+    border-width: 0 30px 48px 30px;
+    border-color: transparent transparent hsl(var(--primary)) transparent;
+    background-color: transparent;
+    border-radius: 0;
+    transform: rotate(90deg);
+  }
+  75% {
+    /* Square again */
+    width: 48px;
+    height: 48px;
+    border-radius: 0;
+    border-width: 0;
+    background-color: hsl(var(--primary));
+    transform: rotate(180deg);
+  }
+}
+
+.shape-loader::before,
+.shape-loader::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: hsl(var(--primary));
+  animation: changeShape-inner 3s linear infinite;
+}
+
+@keyframes changeShape-inner {
+  0%, 25%, 75%, 100% {
+    background: hsl(var(--primary));
+  }
+  50% {
+    background: transparent;
+  }
+}
