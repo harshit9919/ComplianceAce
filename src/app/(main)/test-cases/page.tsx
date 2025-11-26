@@ -154,7 +154,7 @@ function TestCaseRow({ testCase: initialTestCase }: { testCase: TestCase }) {
 export default function TestCasesPage() {
   const [allTestCases, setAllTestCases] = useState<TestCase[]>(mockTestCases);
   const [allDocuments, setAllDocuments] = useState<RequirementDocument[]>(mockDocuments);
-  const [sortBy, setSortBy] = useState<'id' | 'status-asc' | 'status-desc'>('id');
+  const [filterBy, setFilterBy] = useState<TestCaseStatus | 'All'>('All');
 
   useEffect(() => {
     try {
@@ -197,32 +197,21 @@ export default function TestCasesPage() {
       acc[docId].push(testCase);
       return acc;
     }, {} as Record<string, TestCase[]>);
-    
-    // Define the logical order of statuses
-    const statusOrder: Record<TestCaseStatus, number> = { 
-      'Generated': 0, 
-      'Under Review': 1, 
-      'Approved': 2 
-    };
 
     return allDocuments
-      .map(doc => ({
-        ...doc,
-        testCases: (testCasesByDocId[doc.id] || []).sort((a, b) => {
-            switch(sortBy) {
-                case 'status-asc':
-                    return statusOrder[a.status] - statusOrder[b.status];
-                case 'status-desc':
-                    return statusOrder[b.status] - statusOrder[a.status];
-                case 'id':
-                default:
-                    // Fallback to localeCompare for consistent string sorting
-                    return a.id.localeCompare(b.id);
-            }
-        }),
-      }))
+      .map(doc => {
+        const docTestCases = testCasesByDocId[doc.id] || [];
+        const filteredTestCases = filterBy === 'All'
+          ? docTestCases
+          : docTestCases.filter(tc => tc.status === filterBy);
+        
+        return {
+          ...doc,
+          testCases: filteredTestCases.sort((a, b) => a.id.localeCompare(b.id)),
+        };
+      })
       .filter(doc => doc.testCases.length > 0);
-  }, [allDocuments, allTestCases, sortBy]);
+  }, [allDocuments, allTestCases, filterBy]);
 
 
   return (
@@ -236,15 +225,16 @@ export default function TestCasesPage() {
                     </CardDescription>
                 </div>
                 <div className="flex items-center gap-2">
-                    <Label htmlFor="sort-by">Sort by</Label>
-                    <Select value={sortBy} onValueChange={(value) => setSortBy(value as any)}>
-                        <SelectTrigger id="sort-by" className="w-[180px]">
-                            <SelectValue placeholder="Sort by" />
+                    <Label htmlFor="filter-by">Filter by Status</Label>
+                    <Select value={filterBy} onValueChange={(value) => setFilterBy(value as any)}>
+                        <SelectTrigger id="filter-by" className="w-[180px]">
+                            <SelectValue placeholder="Filter by status" />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="id">Test Case ID</SelectItem>
-                            <SelectItem value="status-asc">Status (Asc)</SelectItem>
-                            <SelectItem value="status-desc">Status (Desc)</SelectItem>
+                            <SelectItem value="All">All Statuses</SelectItem>
+                            <SelectItem value="Generated">Generated</SelectItem>
+                            <SelectItem value="Under Review">Under Review</SelectItem>
+                            <SelectItem value="Approved">Approved</SelectItem>
                         </SelectContent>
                     </Select>
                 </div>
@@ -259,7 +249,7 @@ export default function TestCasesPage() {
                         {doc.title}
                     </CardTitle>
                     <CardDescription>
-                        {doc.testCases.length} test case(s) generated for this document.
+                        {doc.testCases.length} test case(s) found for this document.
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -282,6 +272,13 @@ export default function TestCasesPage() {
                 </CardContent>
             </Card>
         ))}
+        {documentsWithTestCases.length === 0 && (
+          <Card>
+            <CardContent className="py-12 text-center text-muted-foreground">
+                No test cases found for the selected filter.
+            </CardContent>
+          </Card>
+        )}
     </div>
   );
 }
