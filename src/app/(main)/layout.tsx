@@ -4,8 +4,7 @@ import { AppShell } from "@/components/app-shell";
 import { usePathname } from "next/navigation";
 
 function getPageTitle(pathname: string): string {
-  if (pathname === '/') return 'Dashboard';
-  if (pathname.startsWith('/documents')) return 'Documents';
+  if (pathname.startsWith('/documents')) return 'Projects';
   if (pathname.startsWith('/test-cases')) return 'Test Cases';
   if (pathname.startsWith('/settings')) return 'Settings';
   return 'CompliGen-AI';

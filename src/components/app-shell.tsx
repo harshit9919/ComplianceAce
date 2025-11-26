@@ -18,8 +18,7 @@ import { Logo } from "./icons";
 import { UploadDocumentDialog } from "./upload-document-dialog";
 
 const navItems = [
-  { href: "/", icon: Home, label: "Dashboard" },
-  { href: "/documents", icon: FileText, label: "Documents" },
+  { href: "/documents", icon: Home, label: "Dashboard" },
   { href: "/test-cases", icon: ListChecks, label: "Test Cases" },
   { href: "/settings", icon: Settings, label: "Settings" },
 ];
@@ -31,7 +30,7 @@ export function AppShell({ children, pageTitle }: { children: React.ReactNode, p
         <SidebarHeader>
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="icon" asChild>
-              <Link href="/">
+              <Link href="/documents">
                 <Logo className="h-6 w-6 text-primary" />
                 <span className="sr-only">Home</span>
               </Link>
