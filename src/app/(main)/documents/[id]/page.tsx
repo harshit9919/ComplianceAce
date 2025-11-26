@@ -19,7 +19,7 @@ import {
   generateSummaryAndSections,
   generateTestCasesAction,
 } from '@/lib/actions';
-import { useActionState, useEffect, useState } from 'react';
+import { useActionState, useEffect, useState, use } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Loader2, Wand2, FileText, Bot } from 'lucide-react';
 import {
@@ -215,7 +215,8 @@ function DocumentDetailClient({ document }: { document: RequirementDocument }) {
   );
 }
 
-export default function DocumentDetailPage({ params }: { params: { id: string } }) {
+// This is the default export which is a Server Component
+export default function DocumentDetailPageWrapper({ params }: { params: { id: string } }) {
   const document = mockDocuments.find((doc) => doc.id === params.id);
 
   if (!document) {
