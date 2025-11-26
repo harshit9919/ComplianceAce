@@ -50,6 +50,9 @@ function TestCaseRow({ testCase: initialTestCase }: { testCase: TestCase }) {
 
     // In a real app, you would also update sessionStorage and your database here
   };
+  
+  const shortDescription = (testCase.steps[0] || 'No steps defined').substring(0, 70) + '...';
+
 
   return (
     <Collapsible asChild open={isOpen} onOpenChange={setIsOpen}>
@@ -57,13 +60,16 @@ function TestCaseRow({ testCase: initialTestCase }: { testCase: TestCase }) {
         <TableRow className="cursor-pointer" asChild>
           <CollapsibleTrigger asChild>
             <tr className="hover:bg-muted/50">
-              <TableCell className="font-medium">{testCase.title}</TableCell>
-              <TableCell className="w-[140px]">
+              <TableCell className="font-medium">
+                <div>{testCase.title}</div>
+                <div className="text-xs text-muted-foreground">{shortDescription}</div>
+              </TableCell>
+              <TableCell>
                 <Badge className={`border-transparent ${statusColors[testCase.status]}`}>
                   {testCase.status}
                 </Badge>
               </TableCell>
-              <TableCell className="hidden w-[220px] lg:table-cell">
+              <TableCell>
                 <div className="flex flex-wrap gap-1">
                   {testCase.complianceTags.slice(0, 2).map((tag) => (
                     <Badge key={tag} variant="outline">
@@ -75,7 +81,7 @@ function TestCaseRow({ testCase: initialTestCase }: { testCase: TestCase }) {
                   )}
                 </div>
               </TableCell>
-              <TableCell className="w-[50px] text-right">
+              <TableCell className="text-right">
                 <Button variant="ghost" size="icon" className="transition-transform data-[state=open]:rotate-180">
                   <ChevronDown className="h-4 w-4" />
                   <span className="sr-only">Toggle Details</span>
@@ -217,12 +223,10 @@ export default function TestCasesPage() {
                     <Table>
                     <TableHeader>
                         <TableRow>
-                        <TableHead>Title</TableHead>
-                        <TableHead className="w-[140px]">Status</TableHead>
-                        <TableHead className="hidden w-[220px] lg:table-cell">Compliance</TableHead>
-                        <TableHead className="w-[50px]">
-                            <span className="sr-only">Actions</span>
-                        </TableHead>
+                          <TableHead className="w-[50%]">Test Case</TableHead>
+                          <TableHead className="w-[15%]">Status</TableHead>
+                          <TableHead className="w-[25%]">Compliance</TableHead>
+                          <TableHead className="w-[10%] text-right">Actions</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -237,3 +241,5 @@ export default function TestCasesPage() {
     </div>
   );
 }
+
+    
