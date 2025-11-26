@@ -150,8 +150,7 @@ export async function uploadDocumentAction(formData: FormData) {
     mockDocuments.unshift(newDocument);
 
     revalidatePath('/documents');
-    // We must return an object for the client-side form handler, but we also want to redirect.
-    // The redirect will happen after the response is sent.
     return { success: true, newDocumentId: newDocument.id };
 }
+
 
