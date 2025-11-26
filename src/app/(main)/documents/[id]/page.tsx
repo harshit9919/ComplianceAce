@@ -216,7 +216,8 @@ function DocumentDetailClient({ document }: { document: RequirementDocument }) {
 }
 
 // This is the default export which is a Server Component
-export default function DocumentDetailPageWrapper({ params }: { params: { id: string } }) {
+export default function DocumentDetailPageWrapper({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = use(paramsPromise);
   const document = mockDocuments.find((doc) => doc.id === params.id);
 
   if (!document) {
