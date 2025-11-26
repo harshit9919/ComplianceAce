@@ -1,3 +1,4 @@
+
 'use server';
 
 import crypto from 'crypto';
@@ -334,41 +335,53 @@ class HealthcareComplianceRAG {
     complianceInfo: string
   ) {
     return `
-Generate 5–8 IEC 62304 compliant healthcare software test cases in JSON array format ONLY.
+Generate 5-8 comprehensive, IEC 62304-compliant software test cases based on the following requirement.
+The output MUST be a valid JSON array of objects, and nothing else.
 
-Requirement:
-"""
-${requirement}
-"""
+Requirement: "${requirement}"
 
-IEC 62304 Class: ${iec.safety_class}  
-Risk Level: ${iec.risk_level}
+Context:
+- IEC 62304 Safety Class: ${iec.safety_class} (${iec.risk_level} Risk)
+- Applicable Compliance Standards: ${tags.join(', ')}
+- Relevant Compliance Data: ${complianceInfo || 'N/A'}
 
-Compliance Tags:
-${JSON.stringify(tags)}
+Each test case object in the JSON array must have the following fields:
+- test_case_id: (e.g., "TC-001")
+- title: string
+- description: string
+- test_type: ("positive", "negative", "boundary", or "edge")
+- test_steps: string[]
+- expected_results: string
+- test_data: string
+- priority: ("High", "Medium", or "Low")
+- severity: ("High", "Medium", or "Low")
+- automation_feasible: boolean
+- estimated_duration: string (e.g., "5 minutes")
+- compliance_tags: string[]
+- iec_62304_class: string ("A", "B", or "C")
+- risk_level: string ("High", "Medium", or "Low")
+- traceability: string (Link back to the requirement)
 
-Compliance Notes:
-${complianceInfo || 'None'}
+Example test case object:
+{
+  "test_case_id": "TC-001",
+  "title": "Verify User Login with Valid Credentials",
+  "description": "Ensures a registered user can log in successfully.",
+  "test_type": "positive",
+  "test_steps": ["Navigate to login page", "Enter valid username and password", "Click submit"],
+  "expected_results": "User is redirected to the dashboard.",
+  "test_data": "Valid user credentials",
+  "priority": "High",
+  "severity": "High",
+  "automation_feasible": true,
+  "estimated_duration": "2 minutes",
+  "compliance_tags": ["FDA 21 CFR Part 11"],
+  "iec_62304_class": "${iec.safety_class}",
+  "risk_level": "${iec.risk_level}",
+  "traceability": "FR-001"
+}
 
-Each test case must include:
-- test_case_id ("TC-001")
-- title
-- description
-- test_type ("positive" | "negative" | "boundary" | "edge")
-- test_steps (array)
-- expected_results
-- test_data
-- priority
-- severity
-- environment
-- automation_feasible
-- estimated_duration
-- compliance_tags
-- iec_62304_class
-- risk_level
-- traceability
-
-Return ONLY a JSON array.`;
+Return ONLY the JSON array. Do not include any other text or markdown formatting.`;
   }
 
   // -----------------------------------------------------------------------------
@@ -425,7 +438,7 @@ Return ONLY a JSON array.`;
       const tags =
         matching
           .map((c) => toCanonicalKey(c.standard_name))
-          .filter(Boolean) || [];
+          .filter(Boolean) as ComplianceKey[] || [];
 
       if (!tags.length) {
         tags.push(...inferComplianceTags({ title: requirementText }));
@@ -500,9 +513,10 @@ Return ONLY a JSON array.`;
         test_types_generated: ['rag'],
       };
     } catch (err) {
+      console.error('RAG Service Error:', err);
       return {
         status: 'error',
-        message: 'RAG service failed.',
+        message: (err as Error).message || 'RAG service failed.',
         test_cases: [],
         requirement: requirementText,
         phi_detected: {},
