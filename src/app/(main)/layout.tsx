@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 function getPageTitle(pathname: string): string {
   if (pathname.startsWith('/documents')) return 'Projects';
   if (pathname.startsWith('/test-cases')) return 'Test Cases';
+  if (pathname.startsWith('/analytics')) return 'Analytics';
   if (pathname.startsWith('/settings')) return 'Settings';
   return 'CompliGen-AI';
 }

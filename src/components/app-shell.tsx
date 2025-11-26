@@ -10,7 +10,7 @@ import {
   SidebarInset,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
-import { Home, FileText, ListChecks, Settings, FolderUp } from "lucide-react";
+import { Home, FileText, ListChecks, Settings, FolderUp, BarChart } from "lucide-react";
 import Link from "next/link";
 import { UserNav } from "./user-nav";
 import { Button } from "./ui/button";
@@ -20,6 +20,7 @@ import { UploadDocumentDialog } from "./upload-document-dialog";
 const navItems = [
   { href: "/documents", icon: Home, label: "Dashboard" },
   { href: "/test-cases", icon: ListChecks, label: "Test Cases" },
+  { href: "/analytics", icon: BarChart, label: "Analytics" },
   { href: "/settings", icon: Settings, label: "Settings" },
 ];
 
