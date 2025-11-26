@@ -258,7 +258,7 @@ function TestCaseRow({ testCase: initialTestCase, onUpdate }: { testCase: TestCa
                       <div className="flex items-center justify-end gap-2">
                           {testCase.jiraIssueKey ? (
                             <Button variant="outline" asChild>
-                              <a href={`#`} target="_blank" rel="noopener noreferrer">
+                              <a href={`${process.env.NEXT_PUBLIC_JIRA_BASE_URL}/browse/${testCase.jiraIssueKey}`} target="_blank" rel="noopener noreferrer">
                                 View in Jira: {testCase.jiraIssueKey}
                               </a>
                             </Button>
@@ -324,7 +324,8 @@ export default function TestCasesPage() {
   }, []);
 
   const handleTestCaseUpdate = (updatedTestCase: TestCase) => {
-    setAllTestCases(prev => prev.map(tc => tc.id === updatedTestCase.id ? updatedTestCase : tc));
+    const newTestCases = allTestCases.map(tc => tc.id === updatedTestCase.id ? updatedTestCase : tc);
+    setAllTestCases(newTestCases);
     
     try {
       const storedTcsString = sessionStorage.getItem('generatedTestCases');
@@ -334,6 +335,13 @@ export default function TestCasesPage() {
       if (isUpdatedInStorage) {
          const updatedTcs = storedTcs.map(tc => tc.id === updatedTestCase.id ? updatedTestCase : tc);
          sessionStorage.setItem('generatedTestCases', JSON.stringify(updatedTcs));
+      } else {
+        // If it was a mock test case, we might need to add it to session storage now
+        const combinedTcs = [...storedTcs, ...mockTestCases];
+        const uniqueTcs = Array.from(new Map(combinedTcs.map(tc => [tc.id, tc])).values());
+        const updatedUniqueTcs = uniqueTcs.map(tc => tc.id === updatedTestCase.id ? updatedTestCase : tc);
+        const generatedOnly = updatedUniqueTcs.filter(tc => !mockTestCases.find(mtc => mtc.id === tc.id) || tc.jiraIssueKey);
+        sessionStorage.setItem('generatedTestCases', JSON.stringify(generatedOnly));
       }
 
     } catch (e) {

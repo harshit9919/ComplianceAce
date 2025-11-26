@@ -110,29 +110,100 @@ export async function generateTestCasesAction(
 }
 
 export async function exportToJiraAction(testCase: TestCase) {
-  console.log('Exporting test case to Jira:', testCase.id);
+    const { JIRA_BASE_URL, JIRA_USER_EMAIL, JIRA_API_TOKEN, JIRA_PROJECT_KEY } = process.env;
 
-  // Simulate API call
-  await new Promise(resolve => setTimeout(resolve, 1500));
+    if (!JIRA_BASE_URL || !JIRA_USER_EMAIL || !JIRA_API_TOKEN || !JIRA_PROJECT_KEY) {
+        return {
+            success: false,
+            message: "Jira integration not configured. Please set environment variables."
+        };
+    }
 
-  // In a real app, you would post to the Jira API here.
-  // For now, we'll simulate a success or failure.
-  const isSuccess = Math.random() > 0.2; // 80% chance of success
-
-  if (isSuccess) {
-    const mockIssueKey = `JIRA-${Math.floor(Math.random() * 1000) + 1}`;
-    revalidatePath('/test-cases');
-    return {
-      success: true,
-      message: `Successfully exported to Jira. Issue key: ${mockIssueKey}`,
-      jiraIssueKey: mockIssueKey,
+    const issueData = {
+        fields: {
+            project: {
+                key: JIRA_PROJECT_KEY,
+            },
+            summary: testCase.title,
+            description: {
+                type: 'doc',
+                version: 1,
+                content: [
+                    {
+                        type: 'paragraph',
+                        content: [
+                            { type: 'text', text: 'Description: ' },
+                            { type: 'text', text: testCase.description },
+                        ],
+                    },
+                    {
+                        type: 'heading',
+                        attrs: { level: 2 },
+                        content: [{ type: 'text', text: 'Test Steps' }],
+                    },
+                    {
+                        type: 'orderedList',
+                        content: testCase.steps.map(step => ({
+                            type: 'listItem',
+                            content: [{ type: 'paragraph', content: [{ type: 'text', text: step }] }],
+                        })),
+                    },
+                    {
+                        type: 'heading',
+                        attrs: { level: 2 },
+                        content: [{ type: 'text', text: 'Expected Results' }],
+                    },
+                    {
+                        type: 'paragraph',
+                        content: [{ type: 'text', text: testCase.expectedResult }],
+                    },
+                ],
+            },
+            issuetype: {
+                name: 'Task', // Or 'Story', 'Bug', etc., depending on your Jira setup
+            },
+            labels: testCase.complianceTags,
+        },
     };
-  } else {
-    return {
-      success: false,
-      message: 'Failed to export to Jira. Please check your connection or settings.',
-    };
-  }
+
+    try {
+        const response = await fetch(`${JIRA_BASE_URL}/rest/api/3/issue`, {
+            method: 'POST',
+            headers: {
+                'Authorization': `Basic ${Buffer.from(`${JIRA_USER_EMAIL}:${JIRA_API_TOKEN}`).toString('base64')}`,
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(issueData),
+        });
+
+        if (!response.ok) {
+            const errorBody = await response.json();
+            console.error('Jira API Error:', errorBody);
+            const errorMessages = errorBody.errorMessages || [JSON.stringify(errorBody.errors)];
+            return {
+                success: false,
+                message: `Jira API error: ${response.status} - ${errorMessages.join(', ')}`,
+            };
+        }
+
+        const responseData = await response.json();
+        const issueKey = responseData.key;
+        revalidatePath('/test-cases');
+
+        return {
+            success: true,
+            message: `Successfully exported to Jira. Issue key: ${issueKey}`,
+            jiraIssueKey: issueKey,
+        };
+
+    } catch (error) {
+        console.error('Failed to export to Jira:', error);
+        return {
+            success: false,
+            message: 'Failed to export to Jira. Check your network or Jira configuration.',
+        };
+    }
 }
 
 
