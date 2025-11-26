@@ -77,7 +77,7 @@ export async function generateTestCasesAction(
   try {
     const result = await generateTestCases({
       requirementText: validatedFields.data.requirementText,
-      complianceTags: validatedFields.data.complianceTags,
+      complianceTags: normalizeComplianceTags(validatedFields.data.complianceTags),
     });
     
     if (!result || !result.test_cases) {
@@ -115,7 +115,7 @@ export async function exportToJiraAction(testCase: TestCase) {
     if (!JIRA_BASE_URL || !JIRA_USER_EMAIL || !JIRA_API_TOKEN || !JIRA_PROJECT_KEY) {
         return {
             success: false,
-            message: "Jira integration not configured. Please set environment variables."
+            message: "Jira integration not configured. Please set all required environment variables in the .env file."
         };
     }
 
@@ -247,5 +247,3 @@ export async function uploadDocumentAction(formData: FormData) {
     // Return the full document object so the client can navigate
     return { success: true, document: newDocument };
 }
-
-    
