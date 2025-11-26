@@ -47,11 +47,12 @@ const priorityColors: Record<TestCasePriority, string> = {
     High: "bg-red-400/20 text-red-400",
 };
 
-const statusOrder: Record<TestCaseStatus, number> = {
-  'Generated': 1,
-  'Under Review': 2,
-  'Approved': 3,
+const priorityOrder: Record<TestCasePriority, number> = {
+  High: 1,
+  Medium: 2,
+  Low: 3,
 };
+
 
 function TestCaseRow({ testCase: initialTestCase, onUpdate }: { testCase: TestCase, onUpdate: (updatedTestCase: TestCase) => void }) {
   const [testCase, setTestCase] = useState<TestCase>(initialTestCase);
@@ -111,145 +112,145 @@ function TestCaseRow({ testCase: initialTestCase, onUpdate }: { testCase: TestCa
 
 
   return (
-      <Collapsible key={testCase.id} asChild>
-        <React.Fragment>
-          <TableRow>
-            <TableCell className="w-[150px] text-sm font-mono">{testCase.id}</TableCell>
-            <TableCell className="font-medium">
-                <div>{testCase.title}</div>
-                <div className="text-xs text-muted-foreground">{shortDescription}</div>
-            </TableCell>
-            <TableCell className="w-[120px] text-center">
-                <Badge className={`border-transparent ${priorityColors[testCase.priority]}`}>
-                {testCase.priority}
-                </Badge>
-            </TableCell>
-            <TableCell className="w-[150px] text-center">
-                <Badge className={`border-transparent ${statusColors[testCase.status]}`}>
-                {testCase.status}
-                </Badge>
-            </TableCell>
-            <TableCell className="w-[80px] text-right">
-                <CollapsibleTrigger asChild>
-                    <Button variant="ghost" size="icon" className="transition-transform data-[state=open]:rotate-180">
-                        <ChevronDown className="h-4 w-4" />
-                        <span className="sr-only">Toggle Details</span>
-                    </Button>
-                </CollapsibleTrigger>
-            </TableCell>
-          </TableRow>
-          <CollapsibleContent asChild>
-            <tr className="bg-muted/30">
-                <td colSpan={5}>
-                <div className="p-6 space-y-6">
-                    
-                    {isEditing ? (
-                    <div className="space-y-4">
-                        <div>
-                        <Label htmlFor={`title-${testCase.id}`}>Title</Label>
-                        <Input id={`title-${testCase.id}`} value={editedTitle} onChange={e => setEditedTitle(e.target.value)} />
-                        </div>
-                        <div>
-                        <Label htmlFor={`desc-${testCase.id}`}>Description</Label>
-                        <Textarea id={`desc-${testCase.id}`} value={editedDescription} onChange={e => setEditedDescription(e.target.value)} />
-                        </div>
-                        <div>
-                        <Label htmlFor={`steps-${testCase.id}`}>Test Steps (one per line)</Label>
-                        <Textarea id={`steps-${testCase.id}`} value={editedSteps} onChange={e => setEditedSteps(e.target.value)} className="min-h-[120px] font-mono" />
-                        </div>
-                        <div>
-                        <Label htmlFor={`expected-${testCase.id}`}>Expected Result</Label>
-                        <Textarea id={`expected-${testCase.id}`} value={editedExpectedResult} onChange={e => setEditedExpectedResult(e.target.value)} />
-                        </div>
-                    </div>
-                    ) : (
-                    <>
-                        <div>
-                            <h4 className="mb-2 font-semibold">Description</h4>
-                            <p className="text-sm">{testCase.description}</p>
-                        </div>
-                        <Separator />
-                        <div>
-                            <h4 className="mb-2 font-semibold">Test Steps</h4>
-                            <ol className="list-decimal list-inside space-y-2 text-sm">
-                                {testCase.steps.map((step, index) => (
-                                <li key={index}>{step}</li>
-                                ))}
-                            </ol>
-                        </div>
-                        <Separator />
-                        <div>
-                            <h4 className="mb-2 font-semibold">Expected Result</h4>
-                            <p className="text-sm">{testCase.expectedResult}</p>
-                        </div>
-                    </>
-                    )}
+    <Collapsible asChild>
+      <React.Fragment>
+        <TableRow>
+          <TableCell>{testCase.id}</TableCell>
+          <TableCell>
+              <div>{testCase.title}</div>
+              <div className="text-xs text-muted-foreground">{shortDescription}</div>
+          </TableCell>
+          <TableCell className="text-center">
+              <Badge className={`border-transparent ${priorityColors[testCase.priority]}`}>
+              {testCase.priority}
+              </Badge>
+          </TableCell>
+          <TableCell className="text-center">
+              <Badge className={`border-transparent ${statusColors[testCase.status]}`}>
+              {testCase.status}
+              </Badge>
+          </TableCell>
+          <TableCell className="text-right">
+              <CollapsibleTrigger asChild>
+                  <Button variant="ghost" size="icon" className="transition-transform data-[state=open]:rotate-180">
+                      <ChevronDown className="h-4 w-4" />
+                      <span className="sr-only">Toggle Details</span>
+                  </Button>
+              </CollapsibleTrigger>
+          </TableCell>
+        </TableRow>
+        <CollapsibleContent asChild>
+          <tr className="bg-muted/30">
+              <td colSpan={5}>
+              <div className="p-6 space-y-6">
+                  
+                  {isEditing ? (
+                  <div className="space-y-4">
+                      <div>
+                      <Label htmlFor={`title-${testCase.id}`}>Title</Label>
+                      <Input id={`title-${testCase.id}`} value={editedTitle} onChange={e => setEditedTitle(e.target.value)} />
+                      </div>
+                      <div>
+                      <Label htmlFor={`desc-${testCase.id}`}>Description</Label>
+                      <Textarea id={`desc-${testCase.id}`} value={editedDescription} onChange={e => setEditedDescription(e.target.value)} />
+                      </div>
+                      <div>
+                      <Label htmlFor={`steps-${testCase.id}`}>Test Steps (one per line)</Label>
+                      <Textarea id={`steps-${testCase.id}`} value={editedSteps} onChange={e => setEditedSteps(e.target.value)} className="min-h-[120px] font-mono" />
+                      </div>
+                      <div>
+                      <Label htmlFor={`expected-${testCase.id}`}>Expected Result</Label>
+                      <Textarea id={`expected-${testCase.id}`} value={editedExpectedResult} onChange={e => setEditedExpectedResult(e.target.value)} />
+                      </div>
+                  </div>
+                  ) : (
+                  <>
+                      <div>
+                          <h4 className="mb-2 font-semibold">Description</h4>
+                          <p className="text-sm">{testCase.description}</p>
+                      </div>
+                      <Separator />
+                      <div>
+                          <h4 className="mb-2 font-semibold">Test Steps</h4>
+                          <ol className="list-decimal list-inside space-y-2 text-sm">
+                              {testCase.steps.map((step, index) => (
+                              <li key={index}>{step}</li>
+                              ))}
+                          </ol>
+                      </div>
+                      <Separator />
+                      <div>
+                          <h4 className="mb-2 font-semibold">Expected Result</h4>
+                          <p className="text-sm">{testCase.expectedResult}</p>
+                      </div>
+                  </>
+                  )}
 
-                    <Separator />
-                    
-                    <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-3">
-                    {isEditing ? (
-                        <>
-                        <div className="col-span-full flex justify-end gap-2">
-                            <Button variant="outline" onClick={handleCancel}><XCircle className="mr-2 h-4 w-4"/>Cancel</Button>
-                            <Button onClick={handleSave}><Save className="mr-2 h-4 w-4"/>Save Changes</Button>
-                        </div>
-                        </>
-                    ) : (
-                        <>
-                        <div className="flex gap-4">
-                            <div>
-                                <Label htmlFor={`priority-${testCase.id}`}>Priority</Label>
-                                <Select value={testCase.priority} onValueChange={handlePriorityChange}>
-                                    <SelectTrigger id={`priority-${testCase.id}`} className="w-[120px]">
-                                    <SelectValue placeholder="Set priority" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                    {(['High', 'Medium', 'Low'] as TestCasePriority[]).map(
-                                        (p) => (
-                                        <SelectItem key={p} value={p}>
-                                            {p}
-                                        </SelectItem>
-                                        )
-                                    )}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div>
-                                <Label htmlFor={`status-${testCase.id}`}>Status</Label>
-                                <Select value={testCase.status} onValueChange={handleStatusChange}>
-                                    <SelectTrigger id={`status-${testCase.id}`} className="w-[150px]">
-                                    <SelectValue placeholder="Set status" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                    {(['Generated', 'Under Review', 'Approved'] as TestCaseStatus[]).map(
-                                        (s) => (
-                                        <SelectItem key={s} value={s}>
-                                            {s}
-                                        </SelectItem>
-                                        )
-                                    )}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                        </div>
-                        <div className="flex justify-end gap-2 md:col-span-2">
-                            <Button variant="outline" onClick={() => setIsEditing(true)}>
-                                <Pencil className="mr-2 h-4 w-4" /> Edit
-                            </Button>
-                            <Button disabled={testCase.status !== 'Approved'}>
-                                Export to Jira
-                            </Button>
-                        </div>
-                        </>
-                    )}
-                    </div>
-                </div>
-                </td>
-            </tr>
-          </CollapsibleContent>
-        </React.Fragment>
-      </Collapsible>
+                  <Separator />
+                  
+                  <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-3">
+                  {isEditing ? (
+                      <>
+                      <div className="col-span-full flex justify-end gap-2">
+                          <Button variant="outline" onClick={handleCancel}><XCircle className="mr-2 h-4 w-4"/>Cancel</Button>
+                          <Button onClick={handleSave}><Save className="mr-2 h-4 w-4"/>Save Changes</Button>
+                      </div>
+                      </>
+                  ) : (
+                      <>
+                      <div className="flex gap-4">
+                          <div>
+                              <Label htmlFor={`priority-${testCase.id}`}>Priority</Label>
+                              <Select value={testCase.priority} onValueChange={handlePriorityChange}>
+                                  <SelectTrigger id={`priority-${testCase.id}`} className="w-[120px]">
+                                  <SelectValue placeholder="Set priority" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                  {(['High', 'Medium', 'Low'] as TestCasePriority[]).map(
+                                      (p) => (
+                                      <SelectItem key={p} value={p}>
+                                          {p}
+                                      </SelectItem>
+                                      )
+                                  )}
+                                  </SelectContent>
+                              </Select>
+                          </div>
+                          <div>
+                              <Label htmlFor={`status-${testCase.id}`}>Status</Label>
+                              <Select value={testCase.status} onValueChange={handleStatusChange}>
+                                  <SelectTrigger id={`status-${testCase.id}`} className="w-[150px]">
+                                  <SelectValue placeholder="Set status" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                  {(['Generated', 'Under Review', 'Approved'] as TestCaseStatus[]).map(
+                                      (s) => (
+                                      <SelectItem key={s} value={s}>
+                                          {s}
+                                      </SelectItem>
+                                      )
+                                  )}
+                                  </SelectContent>
+                              </Select>
+                          </div>
+                      </div>
+                      <div className="flex justify-end gap-2 md:col-span-2">
+                          <Button variant="outline" onClick={() => setIsEditing(true)}>
+                              <Pencil className="mr-2 h-4 w-4" /> Edit
+                          </Button>
+                          <Button disabled={testCase.status !== 'Approved'}>
+                              Export to Jira
+                          </Button>
+                      </div>
+                      </>
+                  )}
+                  </div>
+              </div>
+              </td>
+          </tr>
+        </CollapsibleContent>
+      </React.Fragment>
+    </Collapsible>
   );
 }
 
@@ -258,6 +259,7 @@ export default function TestCasesPage() {
   const [allTestCases, setAllTestCases] = useState<TestCase[]>(mockTestCases);
   const [allDocuments, setAllDocuments] = useState<RequirementDocument[]>(mockDocuments);
   const [filterBy, setFilterBy] = useState<TestCaseStatus | 'All'>('All');
+  const [sortBy, setSortBy] = useState<'Default' | 'Priority'>('Default');
 
   useEffect(() => {
     try {
@@ -321,18 +323,27 @@ export default function TestCasesPage() {
 
     return allDocuments
       .map(doc => {
-        const docTestCases = testCasesByDocId[doc.id] || [];
-        const filteredTestCases = filterBy === 'All'
-          ? docTestCases
-          : docTestCases.filter(tc => tc.status === filterBy);
+        let docTestCases = testCasesByDocId[doc.id] || [];
         
+        // Filter
+        if (filterBy !== 'All') {
+          docTestCases = docTestCases.filter(tc => tc.status === filterBy);
+        }
+        
+        // Sort
+        if (sortBy === 'Priority') {
+          docTestCases.sort((a, b) => priorityOrder[a.priority] - priorityOrder[b.priority]);
+        } else {
+          docTestCases.sort((a, b) => a.id.localeCompare(b.id));
+        }
+
         return {
           ...doc,
-          testCases: filteredTestCases.sort((a, b) => a.id.localeCompare(b.id)),
+          testCases: docTestCases,
         };
       })
       .filter(doc => doc.testCases.length > 0);
-  }, [allDocuments, allTestCases, filterBy]);
+  }, [allDocuments, allTestCases, filterBy, sortBy]);
 
 
   return (
@@ -345,19 +356,33 @@ export default function TestCasesPage() {
                     Manage and review all generated test cases, grouped by their source document.
                     </CardDescription>
                 </div>
-                <div className="flex items-center gap-2">
-                    <Label htmlFor="filter-by">Filter by Status</Label>
-                    <Select value={filterBy} onValueChange={(value) => setFilterBy(value as any)}>
-                        <SelectTrigger id="filter-by" className="w-[180px]">
-                            <SelectValue placeholder="Filter by status" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="All">All Statuses</SelectItem>
-                            <SelectItem value="Generated">Generated</SelectItem>
-                            <SelectItem value="Under Review">Under Review</SelectItem>
-                            <SelectItem value="Approved">Approved</SelectItem>
-                        </SelectContent>
-                    </Select>
+                <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-2">
+                        <Label htmlFor="sort-by">Sort by</Label>
+                        <Select value={sortBy} onValueChange={(value) => setSortBy(value as any)}>
+                            <SelectTrigger id="sort-by" className="w-[180px]">
+                                <SelectValue placeholder="Sort by" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="Default">Default</SelectItem>
+                                <SelectItem value="Priority">Priority: High to Low</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <Label htmlFor="filter-by">Filter by Status</Label>
+                        <Select value={filterBy} onValueChange={(value) => setFilterBy(value as any)}>
+                            <SelectTrigger id="filter-by" className="w-[180px]">
+                                <SelectValue placeholder="Filter by status" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="All">All Statuses</SelectItem>
+                                <SelectItem value="Generated">Generated</SelectItem>
+                                <SelectItem value="Under Review">Under Review</SelectItem>
+                                <SelectItem value="Approved">Approved</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
                 </div>
             </CardHeader>
         </Card>
