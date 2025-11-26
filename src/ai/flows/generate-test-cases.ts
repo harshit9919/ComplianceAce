@@ -50,7 +50,7 @@ const prompt = ai.definePrompt({
     output: { schema: GenerateTestCasesOutputSchema },
     prompt: `You are an expert in software quality assurance for regulated industries.
     
-    Based on the following software requirement, and considering the provided compliance information, generate a list of 10 to 17 detailed test cases.
+    Based on the following software requirement, and considering the provided compliance information, generate a list of 3 to 7 detailed test cases.
     
     For each test case, provide a unique ID, a clear title, a description, a list of steps, the expected results, and any relevant compliance tags from the provided context.
 
