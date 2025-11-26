@@ -135,7 +135,8 @@ function TestCaseRow({ testCase: initialTestCase, onUpdate }: { testCase: TestCa
 
 
   return (
-    <Collapsible key={testCase.id}>
+    <Collapsible asChild>
+      <React.Fragment>
         <TableRow>
           <TableCell className="w-[150px] font-mono text-sm">{testCase.id}</TableCell>
           <TableCell>
@@ -162,9 +163,9 @@ function TestCaseRow({ testCase: initialTestCase, onUpdate }: { testCase: TestCa
           </TableCell>
         </TableRow>
         <CollapsibleContent asChild>
-          <tr className="bg-muted/30">
+          <tr>
               <td colSpan={5}>
-              <div className="p-6 space-y-6">
+              <div className="p-6 space-y-4">
                   
                   {isEditing ? (
                   <div className="space-y-4">
@@ -186,15 +187,15 @@ function TestCaseRow({ testCase: initialTestCase, onUpdate }: { testCase: TestCa
                       </div>
                   </div>
                   ) : (
-                  <>
+                  <div className="space-y-4">
                       <div>
-                          <h4 className="mb-2 font-semibold">Description</h4>
-                          <p className="text-sm">{testCase.description}</p>
+                          <h4 className="font-semibold">Description</h4>
+                          <p className="text-sm text-muted-foreground">{testCase.description}</p>
                       </div>
                       <Separator />
                       <div>
-                          <h4 className="mb-2 font-semibold">Test Steps</h4>
-                          <ol className="list-decimal list-inside space-y-2 text-sm">
+                          <h4 className="font-semibold">Test Steps</h4>
+                          <ol className="list-decimal list-inside space-y-1 text-sm text-muted-foreground">
                               {testCase.steps.map((step, index) => (
                               <li key={index}>{step}</li>
                               ))}
@@ -202,27 +203,25 @@ function TestCaseRow({ testCase: initialTestCase, onUpdate }: { testCase: TestCa
                       </div>
                       <Separator />
                       <div>
-                          <h4 className="mb-2 font-semibold">Expected Result</h4>
-                          <p className="text-sm">{testCase.expectedResult}</p>
+                          <h4 className="font-semibold">Expected Result</h4>
+                          <p className="text-sm text-muted-foreground">{testCase.expectedResult}</p>
                       </div>
-                  </>
+                  </div>
                   )}
 
-                  <Separator />
+                  <Separator className="my-6" />
                   
-                  <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-3">
+                  <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                   {isEditing ? (
-                      <>
-                      <div className="col-span-full flex justify-end gap-2">
+                      <div className="flex w-full justify-end gap-2">
                           <Button variant="outline" onClick={handleCancel}><XCircle className="mr-2 h-4 w-4"/>Cancel</Button>
                           <Button onClick={handleSave}><Save className="mr-2 h-4 w-4"/>Save Changes</Button>
                       </div>
-                      </>
                   ) : (
                       <>
-                      <div className="flex gap-4">
+                      <div className="flex items-center gap-4">
                           <div>
-                              <Label htmlFor={`priority-${testCase.id}`}>Priority</Label>
+                              <Label htmlFor={`priority-${testCase.id}`} className="mb-2 block">Priority</Label>
                               <Select value={testCase.priority} onValueChange={handlePriorityChange}>
                                   <SelectTrigger id={`priority-${testCase.id}`} className="w-[120px]">
                                   <SelectValue placeholder="Set priority" />
@@ -239,7 +238,7 @@ function TestCaseRow({ testCase: initialTestCase, onUpdate }: { testCase: TestCa
                               </Select>
                           </div>
                           <div>
-                              <Label htmlFor={`status-${testCase.id}`}>Status</Label>
+                              <Label htmlFor={`status-${testCase.id}`} className="mb-2 block">Status</Label>
                               <Select value={testCase.status} onValueChange={handleStatusChange}>
                                   <SelectTrigger id={`status-${testCase.id}`} className="w-[150px]">
                                   <SelectValue placeholder="Set status" />
@@ -256,7 +255,7 @@ function TestCaseRow({ testCase: initialTestCase, onUpdate }: { testCase: TestCa
                               </Select>
                           </div>
                       </div>
-                      <div className="flex items-center justify-end gap-2 md:col-span-2">
+                      <div className="flex items-center justify-end gap-2">
                           {testCase.jiraIssueKey ? (
                             <Button variant="outline" asChild>
                               <a href={`${process.env.NEXT_PUBLIC_JIRA_URL}/browse/${testCase.jiraIssueKey}`} target="_blank" rel="noopener noreferrer">
@@ -280,6 +279,7 @@ function TestCaseRow({ testCase: initialTestCase, onUpdate }: { testCase: TestCa
               </td>
           </tr>
         </CollapsibleContent>
+    </React.Fragment>
     </Collapsible>
   );
 }
@@ -461,5 +461,3 @@ export default function TestCasesPage() {
     </div>
   );
 }
-
-    
