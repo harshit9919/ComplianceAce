@@ -1,95 +1,70 @@
 'use server';
-
 /**
- * RAG-ENABLED TEST CASE GENERATION FLOW
- * -------------------------------------
- * This version integrates directly with your HealthcareComplianceRAG engine,
- * returning a *GeneratorResponse* every time (success or failure).
+ * @fileOverview A simple flow to generate software test cases from a requirement text.
+ *
+ * - generateTestCases - A function that generates test cases.
+ * - GenerateTestCasesInput - The input type for the generateTestCases function.
+ * - GenerateTestCasesOutput - The return type for the generateTestCases function.
  */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
-import { getHealthcareComplianceGenerator } from '@/services/rag-service';
-import type { GeneratorResponse } from '@/services/rag-service';
 
-// ----------------------------
-// SCHEMA
-// ----------------------------
+const TestCaseSchema = z.object({
+  test_case_id: z.string().describe('A unique identifier for the test case, e.g., "TC-001".'),
+  title: z.string().describe('A brief, descriptive title for the test case.'),
+  description: z.string().describe('A short description of what this test case is verifying.'),
+  test_steps: z.array(z.string()).describe('A sequence of steps to execute the test.'),
+  expected_results: z.string().describe('The expected outcome if the test passes.'),
+});
+
 const GenerateTestCasesInputSchema = z.object({
-  requirementText: z.string().describe('The requirement text to analyze'),
+  requirementText: z.string().describe('The software requirement text to generate test cases for.'),
+});
+
+const GenerateTestCasesOutputSchema = z.object({
+  test_cases: z.array(TestCaseSchema),
 });
 
 export type GenerateTestCasesInput = z.infer<typeof GenerateTestCasesInputSchema>;
-export type GenerateTestCasesOutput = GeneratorResponse;
+export type GenerateTestCasesOutput = z.infer<typeof GenerateTestCasesOutputSchema>;
 
-// ----------------------------
-// PUBLIC API
-// ----------------------------
 export async function generateTestCases(
   input: GenerateTestCasesInput
 ): Promise<GenerateTestCasesOutput> {
   return generateTestCasesFlow(input);
 }
 
-// ----------------------------
-// GENKIT FLOW
-// ----------------------------
+
+const prompt = ai.definePrompt({
+    name: 'generateTestCasesPrompt',
+    input: { schema: GenerateTestCasesInputSchema },
+    output: { schema: GenerateTestCasesOutputSchema },
+    prompt: `You are an expert in software quality assurance.
+    
+    Based on the following software requirement, generate a list of 5 to 7 detailed test cases.
+    
+    For each test case, provide a unique ID, a clear title, a description, a list of steps, and the expected results.
+    
+    Requirement:
+    {{{requirementText}}}
+    
+    Generate the output as a valid JSON object matching the output schema.
+    `,
+});
+
+
 const generateTestCasesFlow = ai.defineFlow(
   {
     name: 'generateTestCasesFlow',
     inputSchema: GenerateTestCasesInputSchema,
-    outputSchema: z.any(), // always returns a GeneratorResponse
+    outputSchema: GenerateTestCasesOutputSchema,
   },
   async (input) => {
-    try {
-      const rag = await getHealthcareComplianceGenerator();
-
-      // ❗ This always returns a full GeneratorResponse object.
-      const result = await rag.generateComprehensiveTestCases(
-        input.requirementText
-      );
-
-      // Force strict shape: always return GeneratorResponse
-      return {
-        status: result.status || 'error',
-        message: result.message || undefined,
-        test_cases: Array.isArray(result.test_cases) ? result.test_cases : [],
-        requirement: result.requirement,
-        phi_detected: result.phi_detected || {},
-        iec_classification: result.iec_classification,
-        matching_compliance: result.matching_compliance || [],
-        compliance_summary: result.compliance_summary,
-        generated_timestamp: result.generated_timestamp,
-        test_types_generated: result.test_types_generated || [],
-      } satisfies GeneratorResponse;
-    } catch (err) {
-      console.error('Error inside RAG test case generation:', err);
-
-      // ❗ SAFEST fallback: return a GeneratorResponse error object
-      return {
-        status: 'error',
-        message: 'RAG engine failed to generate test cases.',
-        test_cases: [],
-        requirement: input.requirementText,
-        phi_detected: {},
-        iec_classification: {
-          safety_class: 'A',
-          description: 'Fallback classification',
-          indicators_found: {},
-          risk_level: 'Low',
-        },
-        matching_compliance: [],
-        compliance_summary: {
-          total_standards_matched: 0,
-          compliance_tags: [],
-          standard_references: [],
-          evidence_needed: [],
-          risk_level: 'Low',
-          safety_class: 'A',
-        },
-        generated_timestamp: new Date().toISOString(),
-        test_types_generated: ['none'],
-      } satisfies GeneratorResponse;
+    const { output } = await prompt(input);
+    if (!output) {
+      throw new Error('Failed to generate test cases. The AI model returned no output.');
     }
+    return output;
   }
 );

@@ -8,7 +8,6 @@ import { generateTestCases } from '@/ai/flows/generate-test-cases';
 import { revalidatePath } from 'next/cache';
 import { mockDocuments } from './data';
 import type { RequirementDocument } from './types';
-import type { GeneratorResponse } from '@/services/rag-service';
 
 const summarySchema = z.object({
   text: z.string(),
@@ -64,12 +63,12 @@ export async function generateTestCasesAction(
   }
 
   try {
-    const result: GeneratorResponse = await generateTestCases({
+    const result = await generateTestCases({
       requirementText: validatedFields.data.requirementText,
     });
     
-    if (result.status === 'error') {
-      return { error: result.message || 'Failed to generate test cases.' };
+    if (!result || !result.test_cases) {
+      return { error: 'Failed to generate test cases. The AI returned an empty response.' };
     }
 
     const markdownTestCases = result.test_cases
@@ -91,7 +90,7 @@ export async function generateTestCasesAction(
   } catch (error) {
     console.error(error);
     return {
-      error: 'Failed to generate test cases.',
+      error: 'Failed to generate test cases. An unexpected error occurred.',
     };
   }
 }
