@@ -22,7 +22,7 @@ import { Button } from "@/components/ui/button";
 import { mockTestCases, mockDocuments } from "@/lib/data";
 import { FileText, ChevronDown, Pencil, Save, XCircle } from "lucide-react";
 import type { TestCase, TestCaseStatus, RequirementDocument, TestCasePriority } from "@/lib/types";
-import { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
   Select,
@@ -112,7 +112,6 @@ function TestCaseRow({ testCase: initialTestCase, onUpdate }: { testCase: TestCa
 
 
   return (
-    <Collapsible key={testCase.id} asChild>
       <React.Fragment>
         <TableRow>
         <TableCell className="w-[15%] text-sm font-mono">{testCase.id}</TableCell>
@@ -250,7 +249,6 @@ function TestCaseRow({ testCase: initialTestCase, onUpdate }: { testCase: TestCa
         </tr>
         </CollapsibleContent>
       </React.Fragment>
-    </Collapsible>
   );
 }
 
@@ -387,7 +385,9 @@ export default function TestCasesPage() {
                     </TableHeader>
                     <TableBody>
                         {doc.testCases.map((testCase) => (
-                          <TestCaseRow key={testCase.id} testCase={testCase} onUpdate={handleTestCaseUpdate} />
+                          <Collapsible key={testCase.id}>
+                            <TestCaseRow testCase={testCase} onUpdate={handleTestCaseUpdate} />
+                          </Collapsible>
                         ))}
                     </TableBody>
                     </Table>
