@@ -1,4 +1,6 @@
 
+'use client';
+
 import Link from "next/link";
 import {
     Card,
@@ -11,10 +13,30 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { FileText, ArrowRight } from "lucide-react";
 import { mockDocuments } from "@/lib/data";
+import { useEffect, useState } from "react";
+import type { RequirementDocument } from "@/lib/types";
 
-// This is now a Server Component
 export default function DocumentsPage() {
-    const allDocuments = mockDocuments;
+    const [allDocuments, setAllDocuments] = useState<RequirementDocument[]>(mockDocuments);
+
+    useEffect(() => {
+        try {
+            const storedDocsString = sessionStorage.getItem('uploadedDocuments');
+            if (storedDocsString) {
+                const uploadedDocs: RequirementDocument[] = JSON.parse(storedDocsString).map((doc: any) => ({
+                    ...doc,
+                    createdAt: new Date(doc.createdAt)
+                }));
+                // Combine and remove duplicates, giving precedence to uploaded docs
+                const combinedDocs = [...uploadedDocs, ...mockDocuments];
+                const uniqueDocs = Array.from(new Map(combinedDocs.map(doc => [doc.id, doc])).values());
+                setAllDocuments(uniqueDocs);
+            }
+        } catch (e) {
+            console.error("Failed to load documents from sessionStorage", e);
+            setAllDocuments(mockDocuments);
+        }
+    }, []);
 
     return (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
