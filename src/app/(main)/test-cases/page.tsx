@@ -212,69 +212,87 @@ function TestCaseRow({ testCase: initialTestCase, onUpdate }: { testCase: TestCa
                   <Separator />
                   
                   <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                  {isEditing ? (
-                      <div className="flex w-full justify-end gap-2">
-                          <Button variant="outline" onClick={handleCancel}><XCircle className="mr-2 h-4 w-4"/>Cancel</Button>
-                          <Button onClick={handleSave}><Save className="mr-2 h-4 w-4"/>Save Changes</Button>
-                      </div>
-                  ) : (
-                      <>
-                      <div className="flex items-center gap-4">
-                          <div>
-                              <Label htmlFor={`priority-${testCase.id}`} className="mb-2 block">Priority</Label>
-                              <Select value={testCase.priority} onValueChange={handlePriorityChange}>
-                                  <SelectTrigger id={`priority-${testCase.id}`} className="w-[120px]">
-                                  <SelectValue placeholder="Set priority" />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                  {(['High', 'Medium', 'Low'] as TestCasePriority[]).map(
-                                      (p) => (
-                                      <SelectItem key={p} value={p}>
-                                          {p}
-                                      </SelectItem>
-                                      )
-                                  )}
-                                  </SelectContent>
-                              </Select>
-                          </div>
-                          <div>
-                              <Label htmlFor={`status-${testCase.id}`} className="mb-2 block">Status</Label>
-                              <Select value={testCase.status} onValueChange={handleStatusChange}>
-                                  <SelectTrigger id={`status-${testCase.id}`} className="w-[150px]">
-                                  <SelectValue placeholder="Set status" />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                  {(['Generated', 'Under Review', 'Approved'] as TestCaseStatus[]).map(
-                                      (s) => (
-                                      <SelectItem key={s} value={s}>
-                                          {s}
-                                      </SelectItem>
-                                      )
-                                  )}
-                                  </SelectContent>
-                              </Select>
-                          </div>
-                      </div>
-                      <div className="flex items-center justify-end gap-2">
-                          {testCase.jiraIssueKey ? (
-                            <Button variant="outline" asChild>
-                              <a href={`${process.env.NEXT_PUBLIC_JIRA_BASE_URL}/browse/${testCase.jiraIssueKey}`} target="_blank" rel="noopener noreferrer">
-                                View in Jira: {testCase.jiraIssueKey}
-                              </a>
-                            </Button>
-                          ) : (
-                            <Button variant="outline" onClick={() => setIsEditing(true)}>
-                                <Pencil className="mr-2 h-4 w-4" /> Edit
-                            </Button>
-                          )}
-                          <Button onClick={handleExport} disabled={testCase.status !== 'Approved' || !!testCase.jiraIssueKey || isExporting}>
-                              {isExporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Send className="mr-2 h-4 w-4" />}
-                              {isExporting ? "Exporting..." : "Export to Jira"}
+                      {isEditing ? (
+                        <div className="flex w-full justify-end gap-2">
+                          <Button variant="outline" onClick={handleCancel}>
+                            <XCircle className="mr-2 h-4 w-4" />
+                            Cancel
                           </Button>
-                      </div>
-                      </>
-                  )}
+                          <Button onClick={handleSave}>
+                            <Save className="mr-2 h-4 w-4" />
+                            Save Changes
+                          </Button>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="flex items-center gap-4">
+                            <div>
+                              <Label htmlFor={`priority-${testCase.id}`} className="mb-2 block">
+                                Priority
+                              </Label>
+                              <Select value={testCase.priority} onValueChange={handlePriorityChange}>
+                                <SelectTrigger id={`priority-${testCase.id}`} className="w-[120px]">
+                                  <SelectValue placeholder="Set priority" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {(['High', 'Medium', 'Low'] as TestCasePriority[]).map((p) => (
+                                    <SelectItem key={p} value={p}>
+                                      {p}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div>
+                              <Label htmlFor={`status-${testCase.id}`} className="mb-2 block">
+                                Status
+                              </Label>
+                              <Select value={testCase.status} onValueChange={handleStatusChange}>
+                                <SelectTrigger id={`status-${testCase.id}`} className="w-[150px]">
+                                  <SelectValue placeholder="Set status" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {(['Generated', 'Under Review', 'Approved'] as TestCaseStatus[]).map((s) => (
+                                    <SelectItem key={s} value={s}>
+                                      {s}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                          </div>
+                          <div className="flex items-center justify-end gap-2">
+                            {testCase.jiraIssueKey ? (
+                              <Button variant="outline" asChild>
+                                <a
+                                  href={`${process.env.NEXT_PUBLIC_JIRA_BASE_URL}/browse/${testCase.jiraIssueKey}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                >
+                                  View in Jira: {testCase.jiraIssueKey}
+                                </a>
+                              </Button>
+                            ) : (
+                              <Button variant="outline" onClick={() => setIsEditing(true)}>
+                                <Pencil className="mr-2 h-4 w-4" /> Edit
+                              </Button>
+                            )}
+                            <Button
+                              onClick={handleExport}
+                              disabled={testCase.status !== 'Approved' || !!testCase.jiraIssueKey || isExporting}
+                            >
+                              {isExporting ? (
+                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                              ) : (
+                                <Send className="mr-2 h-4 w-4" />
+                              )}
+                              {isExporting ? 'Exporting...' : 'Export to Jira'}
+                            </Button>
+                          </div>
+                        </>
+                      )}
                   </div>
+
               </div>
               </td>
           </tr>
