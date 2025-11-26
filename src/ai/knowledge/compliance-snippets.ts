@@ -1,4 +1,3 @@
-'use server';
 /**
  * @fileOverview A simplified knowledge base for compliance standards.
  * In a real-world RAG system, this data would live in a vector database.
