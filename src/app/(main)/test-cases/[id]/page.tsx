@@ -1,3 +1,4 @@
+
 'use client';
 
 import { notFound } from 'next/navigation';
@@ -23,35 +24,65 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
-import type { TestCaseStatus } from '@/lib/types';
+import type { TestCase, TestCaseStatus } from '@/lib/types';
 import { Send, Loader2, CheckCircle, XCircle } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { exportToJiraAction } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 
 export default function TestCaseDetailPage({ params }: { params: { id: string } }) {
-  const testCase = mockTestCases.find((tc) => tc.id === params.id);
+  const [testCase, setTestCase] = useState<TestCase | null>(null);
+  const [status, setStatus] = useState<TestCaseStatus | undefined>(undefined);
+  
   const { toast } = useToast();
 
   const [isExporting, setIsExporting] = useState(false);
-  const [jiraIssueKey, setJiraIssueKey] = useState(testCase?.jiraIssueKey);
+  const [jiraIssueKey, setJiraIssueKey] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    let foundTestCase: TestCase | undefined;
+    try {
+        const storedTcsString = sessionStorage.getItem('generatedTestCases');
+        const allMockCases = mockTestCases.filter(mtc => !JSON.parse(storedTcsString || '[]').some((stc: TestCase) => stc.id === mtc.id));
+        if (storedTcsString) {
+            const allTestCases: TestCase[] = [...JSON.parse(storedTcsString), ...allMockCases];
+            foundTestCase = allTestCases.find((tc) => tc.id === params.id);
+        } else {
+            foundTestCase = mockTestCases.find((tc) => tc.id === params.id);
+        }
+    } catch (e) {
+        console.error("Failed to load test case from storage", e);
+        foundTestCase = mockTestCases.find((tc) => tc.id === params.id);
+    }
+    
+    if (foundTestCase) {
+        setTestCase(foundTestCase);
+        setStatus(foundTestCase.status);
+        setJiraIssueKey(foundTestCase.jiraIssueKey);
+    } else {
+        // We delay notFound() to avoid flash of 404 on initial load
+        setTimeout(() => {
+            if (!testCase) notFound();
+        }, 500);
+    }
+  }, [params.id, testCase]);
   
   if (!testCase) {
-    notFound();
+    // Or a loading spinner
+    return <div>Loading test case...</div>;
   }
 
   const handleExport = async () => {
     setIsExporting(true);
     const result = await exportToJiraAction(testCase.id);
-    if (result.success) {
+    if (result.success && result.jiraIssueKey) {
       toast({
         title: 'Export Successful',
         description: result.message,
       });
-      if (result.jiraIssueKey) {
-        setJiraIssueKey(result.jiraIssueKey);
-      }
+      setJiraIssueKey(result.jiraIssueKey);
+      // In a real app, you'd also save this to the DB and update sessionStorage
     } else {
       toast({
         variant: 'destructive',
@@ -62,7 +93,7 @@ export default function TestCaseDetailPage({ params }: { params: { id: string } 
     setIsExporting(false);
   };
   
-  const isApproved = testCase.status === 'Approved';
+  const isApproved = status === 'Approved';
 
   return (
     <div className="grid gap-6 md:grid-cols-3">
@@ -115,15 +146,15 @@ export default function TestCaseDetailPage({ params }: { params: { id: string } 
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="status">Status</Label>
-              <Select defaultValue={testCase.status}>
+              <Select value={status} onValueChange={(value) => setStatus(value as TestCaseStatus)}>
                 <SelectTrigger id="status">
                   <SelectValue placeholder="Set status" />
                 </SelectTrigger>
                 <SelectContent>
                   {(['Generated', 'Under Review', 'Approved'] as TestCaseStatus[]).map(
-                    (status) => (
-                      <SelectItem key={status} value={status}>
-                        {status}
+                    (s) => (
+                      <SelectItem key={s} value={s}>
+                        {s}
                       </SelectItem>
                     )
                   )}
